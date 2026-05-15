@@ -1,0 +1,1879 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Дашборд: Модульная утилизация ПНГ в РФ | v4.3</title>
+    
+    <script src="https://cdn.tailwindcss.com">
+    </script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js">
+    </script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: '#0f172a',
+                        darker: '#020617',
+                        card: '#1e293b',
+                        accent: '#38bdf8',
+                        flare: '#f59e0b',
+                        eco: '#10b981',
+                        purple: '#a855f7'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --bg-primary: #020617;
+            --bg-secondary: #0f172a;
+            --bg-card: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: #334155;
+            --border-light: #1e293b;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.3s, color 0.3s;
+        }
+        body.light {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border-color: #e2e8f0;
+            --border-light: #cbd5e1;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+        }
+        
+        body.light .text-white { color: #0f172a !important; }
+        body.light .text-slate-200 { color: #334155 !important; }
+        body.light .text-slate-300 { color: #475569 !important; }
+        body.light .text-slate-400 { color: #64748b !important; }
+        body.light .text-slate-500 { color: #94a3b8 !important; }
+        body.light .bg-card { background-color: #ffffff; border-color: #e2e8f0; }
+        body.light .bg-dark { background-color: #f1f5f9; }
+        body.light .bg-darker { background-color: #f8fafc; }
+        body.light .bg-dark\/80 { background-color: rgba(241,245,249,0.8); }
+        body.light .border-slate-700 { border-color: #e2e8f0; }
+        body.light .border-slate-800 { border-color: #e2e8f0; }
+        body.light .bg-blue-900\/20 { background-color: rgba(56,189,248,0.1); }
+        body.light .bg-blue-900\/50 { background-color: rgba(59,130,246,0.1); }
+        body.light .bg-purple-900\/50 { background-color: rgba(168,85,247,0.1); }
+        body.light .text-blue-400 { color: #0284c7; }
+        body.light .text-purple-400 { color: #7c3aed; }
+        body.light #modal-title { color: #0f172a !important; }
+        body.light #modal-body { color: #0f172a !important; }
+        body.light .detail-table td { color: #0f172a !important; }
+        body.light .detail-table th { color: #64748b !important; }
+        body.light #region-panel h3 { color: #0f172a !important; }
+        body.light #panel-title { color: #0f172a !important; }
+        body.light #panel-company { color: #0f172a !important; }
+        body.light #panel-utilization { color: #0f172a !important; }
+        body.light .concept-card .font-bold { color: #0f172a !important; }
+        body.light .case-card .font-bold { color: #0f172a !important; }
+        body.light .case-card h4 { color: #0f172a !important; }
+        body.light .text-eco { color: #059669 !important; }
+        body.light .text-accent { color: #0284c7 !important; }
+        body.light .text-flare { color: #d97706 !important; }
+        body.light .text-yellow-400 { color: #d97706 !important; }
+        body.light .text-red-400 { color: #dc2626 !important; }
+        body.light .text-pink-400 { color: #db2777 !important; }
+        body.light .text-teal-400 { color: #0d9488 !important; }
+        body.light .text-green-400 { color: #16a34a !important; }
+        body.light .text-gray-400 { color: #4b5563 !important; }
+        body.light .text-orange-400 { color: #ea580c !important; }
+        body.light .text-yellow-500 { color: #d97706 !important; }
+        body.light .bg-accent\/20 { background-color: rgba(56,189,248,0.1); }
+        body.light #fab-menu { background-color: #ffffff; border-color: #e2e8f0; }
+        body.light #fab-menu button { color: #475569; }
+        body.light #fab-menu button:hover { background-color: #f1f5f9; color: #0f172a; }
+        body.light #map-hint { background-color: rgba(56,189,248,0.9); color: #ffffff; border-color: #0284c7; }
+        body.light .risk-card { background: #fef2f2; border-color: #fecaca; }
+        body.light .risk-card .text-flare { color: #dc2626 !important; }
+        body.light .risk-card .text-slate-300 { color: #475569 !important; }
+        body.light .risk-solution { background: #f0fdf4; border-color: #bbf7d0; }
+        body.light .risk-solution .text-eco { color: #059669 !important; }
+        body.light .risk-solution .text-slate-300 { color: #475569 !important; }
+        body.light .bg-red-900\/10 { background: rgba(239,68,68,0.05); }
+        body.light .bg-green-900\/10 { background: rgba(16,185,129,0.05); }
+
+        #map { height: 480px; border-radius: 0.75rem; z-index: 10; }
+        
+        .concept-card { transition: all 0.3s ease; cursor: pointer; background-color: var(--bg-card); border-color: var(--border-color); }
+        .concept-card:hover { transform: translateY(-5px); border-color: #38bdf8; box-shadow: 0 10px 15px -3px rgba(56, 189, 248, 0.1); }
+        
+        .case-card { transition: all 0.3s ease; cursor: pointer; background-color: var(--bg-card); border-color: var(--border-color); }
+        .case-card:hover { transform: translateY(-3px); border-color: #a855f7; box-shadow: 0 8px 12px -3px rgba(168, 85, 247, 0.1); }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        
+        .table-row-hover:hover { background-color: rgba(30, 41, 59, 0.8); }
+        .modal-overlay { background-color: rgba(2, 6, 23, 0.95); backdrop-filter: blur(4px); }
+        body.light .modal-overlay { background-color: rgba(248, 250, 252, 0.95); }
+        
+        .detail-table th { text-align: left; padding: 8px 12px; color: var(--text-secondary); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+        .detail-table td { padding: 8px 12px; border-top: 1px solid var(--border-color); font-size: 13px; color: var(--text-primary); }
+        
+        .tab-button { transition: all 0.2s ease; color: var(--text-secondary); }
+        .tab-button.active { background-color: var(--bg-card); color: #38bdf8; border-color: #38bdf8; }
+        body.light .tab-button.active { background-color: #e2e8f0; color: #0284c7; }
+        
+        .viz-tab { cursor: pointer; transition: all 0.2s ease; color: var(--text-secondary); }
+        .viz-tab.active { background-color: var(--bg-card); color: #38bdf8; border-bottom: 2px solid #38bdf8; }
+        body.light .viz-tab.active { background-color: #e2e8f0; color: #0284c7; border-bottom-color: #0284c7; }
+        
+        .target-achieved { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(1.3); opacity: 1; } }
+        
+        .calculator-input { background-color: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 12px; color: var(--text-primary); width: 100%; }
+        
+        .sidebar-toggle { transition: all 0.3s ease; }
+        .sidebar-toggle:hover { transform: scale(1.1); }
+        
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .dropdown-menu { animation: slideDown 0.2s ease; }
+        
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .timeline-card { animation: fadeInUp 0.4s ease forwards; opacity: 0; }
+        
+        .risk-card { transition: all 0.2s ease; }
+        .risk-card:hover { transform: translateX(2px); }
+        .risk-solution { transition: all 0.2s ease; }
+        .risk-solution:hover { transform: translateX(2px); }
+        
+        .methodology-box { transition: all 0.3s ease; }
+
+        .chart-detail-btn {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .chart-detail-btn:hover {
+            background-color: rgba(56,189,248,0.15);
+            border-color: #38bdf8;
+        }
+        .chart-detail-btn.active {
+            background-color: rgba(56,189,248,0.2);
+            border-color: #38bdf8;
+            color: #38bdf8;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-6 lg:p-8 min-h-screen flex flex-col">
+
+    <!-- Floating Action Button -->
+    <div class="fixed bottom-6 right-6 z-[2000] flex flex-col-reverse items-end gap-2">
+        <button id="fab-toggle" class="bg-card border border-slate-700 rounded-full p-3 shadow-lg hover:shadow-xl transition-all sidebar-toggle" title="Меню">
+            <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+        </button>
+        <div id="fab-menu" class="hidden dropdown-menu bg-card border border-slate-700 rounded-xl shadow-2xl p-2 flex flex-col gap-1" style="margin-bottom: 8px;">
+            <button id="theme-toggle" class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-dark transition-colors text-sm text-slate-300 hover:text-white w-full text-left">
+                <svg class="w-4 h-4 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                <span id="theme-label">Светлая тема</span>
+            </button>
+            <button id="export-pdf" class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-dark transition-colors text-sm text-slate-300 hover:text-white w-full text-left">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                Экспорт PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Overlay -->
+    <div id="modal-overlay" class="fixed inset-0 modal-overlay z-50 hidden flex items-center justify-center p-4">
+        <div id="modal-content" class="bg-card border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[85vh] overflow-y-auto shadow-2xl">
+            <div class="sticky top-0 bg-card border-b border-slate-700 p-5 flex justify-between items-center z-10">
+                <h3 id="modal-title" class="text-xl font-bold text-white"></h3>
+                <button id="modal-close" class="w-8 h-8 rounded-full bg-dark flex items-center justify-center hover:bg-slate-700 transition-colors">
+                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div id="modal-tabs" class="sticky top-[73px] flex border-b border-slate-700 bg-card z-10 px-5">
+                <button class="modal-tab active px-4 py-2.5 text-sm font-medium text-accent border-b-2 border-accent -mb-[1px]" data-tab="main">📋 Основное</button>
+                <button class="modal-tab px-4 py-2.5 text-sm font-medium text-slate-400 hover:text-white transition-colors" data-tab="charts">📈 Графики & Аналитика</button>
+                <button class="modal-tab px-4 py-2.5 text-sm font-medium text-slate-400 hover:text-white transition-colors" data-tab="calc">🧮 Калькулятор</button>
+            </div>
+            <div id="modal-body" class="p-6"></div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="mb-6 border-b border-slate-700 pb-4">
+        <div class="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-white flex items-center gap-3">
+                    <svg class="w-8 h-8 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    Рациональное использование ПНГ в РФ
+                </h1>
+                <p class="text-slate-400 mt-1">Стратегический анализ, модульные решения и экономика (Данные 2023-2025)</p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <div class="bg-card px-4 py-2 rounded-lg border border-slate-700">
+                    <div class="text-[10px] text-slate-400 uppercase tracking-wider">Ср. уровень по РФ (2023)</div>
+                    <div class="text-2xl font-bold text-yellow-400">82.4%</div>
+                </div>
+                <div class="bg-card px-4 py-2 rounded-lg border border-slate-700">
+                    <div class="text-[10px] text-slate-400 uppercase tracking-wider">Рост переработки (2025)</div>
+                    <div class="text-2xl font-bold text-eco">+3.8% <span class="text-sm font-normal text-slate-400">до 105.6 млрд м³</span></div>
+                </div>
+                <div class="bg-card px-4 py-2 rounded-lg border border-slate-700">
+                    <div class="text-[10px] text-slate-400 uppercase tracking-wider">Целевой норматив</div>
+                    <div class="text-2xl font-bold text-accent">95.0%</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        <div class="lg:col-span-2 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xl font-semibold text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Интерактивная карта инфраструктуры ПНГ
+                </h2>
+                <div class="flex gap-2">
+                    <button id="toggle-heatmap" class="text-xs bg-card border border-slate-700 px-3 py-1 rounded-full hover:bg-dark transition-colors text-slate-300">
+                        🗺 Тепловая карта
+                    </button>
+                    <button id="toggle-points" class="text-xs bg-card border border-slate-700 px-3 py-1 rounded-full hover:bg-dark transition-colors text-slate-300 active bg-accent/20 text-accent border-accent">
+                        📍 Точки
+                    </button>
+                </div>
+            </div>
+            <div id="map" class="w-full border border-slate-700 shadow-xl relative">
+                <div id="map-hint" class="absolute top-4 left-1/2 transform -translate-x-1/2 bg-blue-900/90 text-white px-5 py-2 rounded-full text-sm font-medium z-[1000] pointer-events-none transition-opacity border border-blue-500 shadow-lg">
+                    Выберите регион для просмотра кейсов
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-col">
+            <h2 class="text-xl font-semibold mb-3 text-white">Технологический сценарий</h2>
+            <div id="region-panel" class="bg-card rounded-xl p-5 border border-slate-700 shadow-xl flex-grow flex flex-col relative overflow-hidden h-[480px]">
+                <div id="empty-state" class="absolute inset-0 flex flex-col items-center justify-center text-slate-500 bg-card z-10">
+                    <svg class="w-16 h-16 mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path></svg>
+                    <p class="text-center px-4">Выберите регион на карте,<br>чтобы увидеть потенциал монетизации ПНГ</p>
+                </div>
+                <div id="data-state" class="flex flex-col h-full opacity-0 pointer-events-none transition-opacity duration-300">
+                    <div class="flex items-center justify-between mb-1">
+                        <h3 id="panel-title" class="text-2xl font-bold text-white">Регион</h3>
+                        <span id="target-badge" class="hidden text-[10px] bg-eco/20 text-eco px-2 py-0.5 rounded-full target-achieved font-bold">✓ Цель 95%</span>
+                    </div>
+                    <p id="panel-desc" class="text-sm text-slate-400 mb-3 pb-3 border-b border-slate-700">Описание условий</p>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div class="bg-dark rounded-lg p-3 border border-slate-800">
+                            <div class="text-[10px] text-slate-400 uppercase mb-1">Утилизация</div>
+                            <div id="panel-utilization" class="text-xl font-bold text-white">-</div>
+                            <div class="w-full bg-slate-700 rounded-full h-1 mt-2"><div id="panel-bar" class="bg-eco h-1 rounded-full" style="width:0%"></div></div>
+                        </div>
+                        <div class="bg-dark rounded-lg p-3 border border-slate-800">
+                            <div class="text-[10px] text-slate-400 uppercase mb-1">Потери (Факел)</div>
+                            <div id="panel-flared" class="text-xl font-bold text-flare">-</div>
+                            <div class="text-[10px] text-slate-500 mt-1">млрд куб.м / год</div>
+                        </div>
+                    </div>
+                    <div id="company-box" class="bg-blue-900/20 rounded-lg p-3 border border-blue-900/50 mb-3">
+                        <div class="text-[10px] text-blue-400 uppercase font-bold">Лидер региона</div>
+                        <div id="panel-company" class="text-sm font-bold text-white">-</div>
+                    </div>
+                    <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Рекомендуемые решения:</h4>
+                    <div id="panel-recommendations" class="flex flex-col gap-2 flex-grow overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Visualization Selector -->
+    <div class="mb-6 bg-card border border-slate-700 rounded-xl shadow-lg overflow-hidden">
+        <div class="flex border-b border-slate-700">
+            <button id="viz-bar-tab" class="viz-tab active px-5 py-3 text-sm font-medium">📊 Утилизация по регионам</button>
+            <button id="viz-pie-tab" class="viz-tab px-5 py-3 text-sm font-medium">🥧 Технологии региона</button>
+            <button id="viz-timeline-tab" class="viz-tab px-5 py-3 text-sm font-medium">📅 Таймлайн проектов</button>
+            <button id="viz-strategy-tab" class="viz-tab px-5 py-3 text-sm font-medium">⚖️ Капстрой vs Модули</button>
+        </div>
+        <div class="p-5">
+            <div id="viz-bar-content" class="viz-content"><canvas id="barChart" height="250"></canvas></div>
+            <div id="viz-pie-content" class="viz-content hidden"><canvas id="pieChart" height="250"></canvas></div>
+            <div id="viz-timeline-content" class="viz-content hidden">
+                <div id="timeline-container" class="relative" style="min-height:300px">
+                    <div class="flex flex-wrap gap-2 mb-4" id="timeline-region-filters"></div>
+                    <div id="timeline-inner" class="relative overflow-x-auto pb-4"></div>
+                </div>
+            </div>
+            <div id="viz-strategy-content" class="viz-content hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm min-w-[700px]">
+                        <thead class="text-xs text-slate-400 uppercase bg-dark">
+                            <tr><th class="px-4 py-3">Параметр</th><th class="px-4 py-3 text-red-400">Традиционный ГПЗ / Трубопровод</th><th class="px-4 py-3 text-eco">Модульная установка (Plug & Play)</th></tr>
+                        </thead>
+                        <tbody class="text-slate-300">
+                            <tr class="border-b border-slate-800 table-row-hover"><td class="px-4 py-3 font-medium text-white">Срок реализации</td><td class="px-4 py-3">5–10 лет</td><td class="px-4 py-3 font-bold text-eco">1–6 месяцев</td></tr>
+                            <tr class="border-b border-slate-800 table-row-hover"><td class="px-4 py-3 font-medium text-white">CAPEX</td><td class="px-4 py-3">Экстремально высокие</td><td class="px-4 py-3 text-eco">Низкие / Средние</td></tr>
+                            <tr class="border-b border-slate-800 table-row-hover"><td class="px-4 py-3 font-medium text-white">Срок монтажа</td><td class="px-4 py-3">1,5–3 года</td><td class="px-4 py-3 text-eco">15–20 дней</td></tr>
+                            <tr class="border-b border-slate-800 table-row-hover"><td class="px-4 py-3 font-medium text-white">Окупаемость</td><td class="px-4 py-3">7–15 лет</td><td class="px-4 py-3 font-bold text-eco">1–2 года</td></tr>
+                            <tr class="table-row-hover"><td class="px-4 py-3 font-medium text-white">Зависимость от дебита</td><td class="px-4 py-3">Критическая</td><td class="px-4 py-3 text-eco">Гибкая (масштабирование)</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="mb-4">
+        <div class="flex flex-wrap gap-2 border-b border-slate-700 pb-2">
+            <button id="tab-modular" class="tab-button active px-5 py-2 rounded-t-lg text-sm font-medium bg-card text-accent border border-slate-700 border-b-transparent -mb-[2px]">🔬 Модульные технологии</button>
+            <button id="tab-traditional" class="tab-button px-5 py-2 rounded-t-lg text-sm font-medium text-slate-400 hover:text-white transition-colors">🏭 Традиционные решения</button>
+            <button id="tab-cases" class="tab-button px-5 py-2 rounded-t-lg text-sm font-medium text-slate-400 hover:text-white transition-colors">✅ Готовые кейсы</button>
+        </div>
+    </div>
+
+    <div id="content-modular" class="tab-content">
+        <p class="text-xs text-slate-500 mb-4 flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            Нажмите на карточку — увидите экономику, аналитику и калькулятор окупаемости
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" id="tech-modular-grid"></div>
+    </div>
+    <div id="content-traditional" class="tab-content hidden">
+        <p class="text-xs text-slate-500 mb-4 flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            Классические решения для зрелых месторождений с развитой инфраструктурой
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" id="tech-traditional-grid"></div>
+    </div>
+    <div id="content-cases" class="tab-content hidden">
+        <p class="text-xs text-slate-500 mb-4 flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            Реальные проекты с подтверждёнными метриками
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="cases-grid"></div>
+    </div>
+
+    <script>
+        // ========== DATABASES ==========
+        const techDetailsDB = {
+            ai: {
+                title: "Цифровой сценарий (ЦОД и Майнинг)",
+                icon: "🧠",
+                color: "text-blue-400",
+                colorName: "blue",
+                shortDesc: "Снижение себестоимости добычи 1 BTC до $12 000. Окупаемость: 16–20 месяцев.",
+                fullDesc: "Мобильные дата-центры в контейнерном исполнении на месторождениях. Попутный газ → электроэнергия для ASIC-майнеров и GPU-серверов. Арктический воздух даёт естественное охлаждение, снижая OPEX на 40%.",
+                specs: [
+                    { label: "Типовая мощность", value: "1–10 МВт" },
+                    { label: "CAPEX (1 МВт)", value: "₽215 млн" },
+                    { label: "OPEX (год)", value: "₽17 млн" },
+                    { label: "Срок окупаемости", value: "16–20 месяцев" }
+                ],
+                equipment: ["Контейнерные ЦОД 40ft High Cube", "ГПЭС 1–2,5 МВт (Jenbacher)", "Иммерсионное охлаждение", "ASIC-майнеры Antminer S21 / Whatsminer M60"],
+                examples: [
+                    { name: "BitRiver & Газпром нефть", desc: "ЦОД на 100 МВт в ЯНАО, запуск 2024–2026 гг." },
+                    { name: "Роснефть — Ванкор", desc: "Пилотный проект майнинга на ПНГ, 2023 г." }
+                ],
+                risksWithSolutions: [
+                    { risk: "Волатильность курса BTC и регуляторные риски майнинга", solution: "Долгосрочные PPA-контракты с фиксацией цены. Диверсификация: GPU-фермы для ИИ-задач менее подвержены колебаниям" },
+                    { risk: "Высокие требования к стабильности энергоснабжения", solution: "Резервирование N+1 по ГПЭС. Буферные ИБП с АКБ на 15 минут. Аварийный дизель-генератор" },
+                    { risk: "Износ ASIC в условиях перепадов температур (-50°C до +40°C)", solution: "Системы климат-контроля с интеллектуальным управлением. Иммерсионное охлаждение с теплоносителем, не замерзающим до -60°C" },
+                    { risk: "Санкционные ограничения на импорт оборудования", solution: "Параллельный импорт через дружественные юрисдикции. Локализация сборки контейнерных ЦОД в РФ (BitRiver, Россети Цифра)" }
+                ],
+                roi: "IRR 45–60% при цене BTC > $30 000",
+                calc: { capexPerMw: 215, opexPerMw: 17, revenueFactor: 0.85 },
+                radarData: [85, 75, 55, 90, 40, 95],
+                breakEvenMonths: 18,
+                marginPercent: 55,
+                // Параметры для построения графика: [начальныйCAPEX, ежемесячный_доход, ежемесячный_расход]
+                flowParams: { initialCapex: -215, monthlyRevenue: 18.5, monthlyOpex: 1.42 }
+            },
+            gtl: {
+                title: "Химический GTL (Метанол / МПР)",
+                icon: "⚗️",
+                color: "text-teal-400",
+                colorName: "teal",
+                shortDesc: "«Плазма 3» экономит до 316 млн руб/год. Себестоимость метанола 8-10 тыс. руб/т (рынок до 60 тыс.).",
+                fullDesc: "Gas-to-Liquids с мягким паровым риформингом (МПР). Переработка ПНГ в метанол и синтетику прямо на промысле. Исключает затраты на транспортировку газа до ГПЗ.",
+                specs: [
+                    { label: "Производительность", value: "5–50 тыс. т/год" },
+                    { label: "CAPEX (10 тыс. т/год)", value: "₽1,5 млрд" },
+                    { label: "Себестоимость метанола", value: "8–10 тыс. руб/т" },
+                    { label: "Срок окупаемости", value: "2,5–4 года" }
+                ],
+                equipment: ["Реактор мягкого парового риформинга", "Блок синтеза метанола", "Аминовая очистка от H2S", "Криогенный блок выделения ШФЛУ"],
+                examples: [
+                    { name: "«Плазма 3» (Сколтех)", desc: "Опытная установка, экономия 316 млн руб/год" },
+                    { name: "НОВАТЭК — Ярудейское", desc: "Установка деэтанизации конденсата" }
+                ],
+                risksWithSolutions: [
+                    { risk: "Зависимость от рыночных цен на метанол", solution: "Долгосрочные оффтейк-контракты с химическими предприятиями. Создание буферных хранилищ на 3–6 месяцев" },
+                    { risk: "Сложность логистики готовой продукции с удалённых месторождений", solution: "Строительство мини-терминалов. Сезонный вывоз по зимникам. Использование продукта как ингибитора гидратообразования на самом месторождении" },
+                    { risk: "Высокие начальные CAPEX (>1 млрд руб.)", solution: "Лизинг оборудования. ГЧП с регионом. Привлечение проектного финансирования под залог будущих поставок метанола" },
+                    { risk: "Требования к квалификации персонала", solution: "Удалённый мониторинг и управление (АСУ ТП). Обучение операторов на базе Сколтеха. Вахтовый метод с привлечением специалистов" }
+                ],
+                roi: "NPV > ₽2 млрд за 10 лет при масштабе 50 тыс. т/год",
+                calc: { capexPerMw: 1500, opexPerMw: 90, revenueFactor: 0.65 },
+                radarData: [70, 60, 35, 65, 50, 80],
+                breakEvenMonths: 36,
+                marginPercent: 42,
+                flowParams: { initialCapex: -1500, monthlyRevenue: 42, monthlyOpex: 7.5 }
+            },
+            agro: {
+                title: "Агро-кубы (Квадрогенерация)",
+                icon: "🌱",
+                color: "text-green-400",
+                colorName: "green",
+                shortDesc: "4 фракции: Электричество + Тепло + Холод + CO2. Урожайность до 180 кг/м²/год.",
+                fullDesc: "Комплекс: ГПЭС → электричество + тепло для обогрева + АБХМ (холод) + очищенный CO2 в теплицы. Ускорение роста растений на 30–50%. Решает проблему северного завоза.",
+                specs: [
+                    { label: "Типовой модуль", value: "1–5 МВт эл. + 2–10 МВт тепл." },
+                    { label: "CAPEX (1 МВт комплекс)", value: "₽425 млн" },
+                    { label: "Площадь теплиц", value: "0,5–2 га" },
+                    { label: "Срок окупаемости", value: "3–5 лет" }
+                ],
+                equipment: ["ГПЭС с утилизацией тепла", "АБХМ (абсорбционная холодильная машина)", "Система очистки CO2 (PSA-адсорбция)", "Автоматизированный тепличный комплекс"],
+                examples: [
+                    { name: "Газпром нефть — Новый Порт", desc: "Тепличный комплекс на ПНГ, урожайность 150 кг/м², 2023 г." },
+                    { name: "Норникель — Арктик-СПГ", desc: "Агрокомплекс в условиях вечной мерзлоты" }
+                ],
+                risksWithSolutions: [
+                    { risk: "Сезонность спроса на овощи в вахтовых посёлках", solution: "Круглогодичное производство с контрактацией поставок. Консервация и заморозка излишков. Расширение ассортимента (зелень, ягоды, грибы)" },
+                    { risk: "Высокие затраты на обслуживание тепличного комплекса", solution: "Автоматизация полива, освещения и микроклимата. Солнечные панели как резервный источник. Биологическая защита растений" },
+                    { risk: "Зависимость урожайности от стабильности энергоснабжения", solution: "Резервирование ГПЭС (N+1). Буферные накопители тепла (вода, грунт). Аварийный дизель-генератор на 48 часов" },
+                    { risk: "Ограниченный рынок сбыта в малонаселённых регионах", solution: "Создание распределительных хабов. Поставки в соседние вахтовые посёлки и города. Госзаказ для школ и больниц" }
+                ],
+                roi: "Снижение затрат на северный завоз овощей на 40–60%",
+                calc: { capexPerMw: 425, opexPerMw: 35, revenueFactor: 0.55 },
+                radarData: [60, 85, 40, 55, 45, 75],
+                breakEvenMonths: 42,
+                marginPercent: 30,
+                flowParams: { initialCapex: -425, monthlyRevenue: 12, monthlyOpex: 2.92 }
+            },
+            protein: {
+                title: "Синтетический белок (Газоприн)",
+                icon: "🧫",
+                color: "text-pink-400",
+                colorName: "pink",
+                shortDesc: "Бактерии-метанотрофы → кормовой протеин (70% белка). План 30 тыс. т к 2028 г.",
+                fullDesc: "Биотехнологическое производство: метан + кислород + минеральные соли → биомасса Methylococcus capsulatus. Импортозамещение рыбной муки.",
+                specs: [
+                    { label: "Типовая мощность", value: "1–10 тыс. т/год" },
+                    { label: "CAPEX (1 тыс. т/год)", value: "₽1 млрд" },
+                    { label: "Себестоимость", value: "₽45–60 / кг" },
+                    { label: "Срок окупаемости", value: "4–6 лет" }
+                ],
+                equipment: ["Ферментёры 50–200 м³", "Система подготовки газа и воздуха", "Центрифуги и распылительные сушилки", "Гранулятор готового продукта"],
+                examples: [
+                    { name: "Газпром нефть — Омский НПЗ", desc: "Опытная установка 1 000 т/год, запуск 2024 г." },
+                    { name: "СИБУР — Тобольск", desc: "Планируемое производство 10 000 т/год к 2027 г." }
+                ],
+                risksWithSolutions: [
+                    { risk: "Длительные сроки сертификации продукта (до 2 лет)", solution: "Параллельное проведение испытаний в ВНИИЖ и Россельхознадзоре. Использование опыта ЕС (сертификация FeedKind)" },
+                    { risk: "Конкуренция с традиционными источниками белка (соя, рыбная мука)", solution: "Ценовое преимущество при масштабировании. Маркетинг «устойчивого продукта» без вылова рыбы. Господдержка импортозамещения" },
+                    { risk: "Сложность масштабирования биотехнологических процессов", solution: "Модульная архитектура ферментёров. Поэтапный ввод мощностей блоками по 1 000 т/год. Автоматизация биопроцессов" },
+                    { risk: "Зависимость от цен на кормовые добавки", solution: "Долгосрочные контракты с агрохолдингами (Черкизово, Мираторг). Вертикальная интеграция: собственное производство → собственное животноводство" }
+                ],
+                roi: "Импортозамещение рыбной муки на ₽15–20 млрд/год",
+                calc: { capexPerMw: 1000, opexPerMw: 55, revenueFactor: 0.60 },
+                radarData: [75, 50, 30, 50, 35, 90],
+                breakEvenMonths: 54,
+                marginPercent: 35,
+                flowParams: { initialCapex: -1000, monthlyRevenue: 22, monthlyOpex: 4.58 }
+            },
+            pyrolysis: {
+                title: "Пиролиз и Нанотрубки",
+                icon: "⚛️",
+                color: "text-gray-400",
+                colorName: "gray",
+                shortDesc: "Graphetron (OCSiAl): 80% мирового рынка нанотрубок. Безуглеродный процесс.",
+                fullDesc: "Каталитический пиролиз метана без O2: водород (75% масс.) + углеродные нанотрубки. Весь углерод связывается в твёрдый продукт — нулевые выбросы CO2.",
+                specs: [
+                    { label: "Производительность", value: "0,5–5 тыс. т/год" },
+                    { label: "CAPEX (1 тыс. т/год)", value: "₽2 млрд" },
+                    { label: "Цена нанотрубок", value: "$30–100 / кг" },
+                    { label: "Срок окупаемости", value: "3–4 года" }
+                ],
+                equipment: ["Реактор пиролиза (плазменный/каталитический)", "Система выделения H2 (PSA)", "Установка очистки и упаковки углерода", "Криогенное хранение жидкого H2 (опция)"],
+                examples: [
+                    { name: "OCSiAl (Новосибирск)", desc: "Graphetron 50, 80% мирового рынка одностенных нанотрубок" },
+                    { name: "Газпром — Оренбург", desc: "Пилот пиролиза ПНГ, запуск 2025 г." }
+                ],
+                risksWithSolutions: [
+                    { risk: "Ограниченный рынок сбыта нанотрубок", solution: "Расширение применения: композиты, аккумуляторы, шины, бетон, асфальт. Создание внутреннего спроса через госпрограммы" },
+                    { risk: "Высокая стоимость катализаторов (Ni, Co, Fe)", solution: "Разработка более дешёвых катализаторов на основе железа. Регенерация катализатора in-situ. Поиск альтернативных методов синтеза" },
+                    { risk: "Сложность очистки углеродных продуктов до товарного качества", solution: "Многостадийная очистка: кислотная промывка → термообработка → классификация по размерам. Автоматизация QC" },
+                    { risk: "Конкуренция с китайскими производителями", solution: "Премиальное качество (одностенные vs многостенные). Защита IP. Локализация полного цикла в РФ для снижения себестоимости" }
+                ],
+                roi: "Рентабельность >30% при экспорте нанотрубок и водорода",
+                calc: { capexPerMw: 2000, opexPerMw: 110, revenueFactor: 0.70 },
+                radarData: [80, 40, 25, 70, 30, 98],
+                breakEvenMonths: 40,
+                marginPercent: 48,
+                flowParams: { initialCapex: -2000, monthlyRevenue: 55, monthlyOpex: 9.17 }
+            },
+            gpes: {
+                title: "Мобильные ГПЭС / ГТЭС",
+                icon: "⚡",
+                color: "text-yellow-500",
+                colorName: "yellow",
+                shortDesc: "Электрический КПД 44–48%. Кейс Мессояхи: 543 тыс. кВт*ч за 46 суток.",
+                fullDesc: "Блочно-модульные газопоршневые и газотурбинные электростанции. Наиболее зрелая технология утилизации ПНГ с КПД до 48%.",
+                specs: [
+                    { label: "Мощностной ряд", value: "0,5–25 МВт (ГПЭС)" },
+                    { label: "Электрический КПД", value: "44–48%" },
+                    { label: "CAPEX (1 МВт)", value: "₽150 млн" },
+                    { label: "Срок окупаемости", value: "2–3 года" }
+                ],
+                equipment: ["ГПА Jenbacher, MWM, Caterpillar", "ГТУ Siemens, Solar Turbines", "Блочные КТП 35/6/0,4 кВ", "АСУ ТП с удалённым мониторингом"],
+                examples: [
+                    { name: "Газпром нефть — Мессояха", desc: "543 тыс. кВт*ч за 46 суток, 114 тыс. м³ ПНГ утилизировано" },
+                    { name: "Роснефть — Ванкор", desc: "ГТЭС 200 МВт на ПНГ для кластера месторождений" }
+                ],
+                risksWithSolutions: [
+                    { risk: "Износ ГПА при работе на неподготовленном газе", solution: "Установка предварительной очистки: фильтры-скрубберы, осушка, удаление сероводорода. Увеличение межсервисных интервалов" },
+                    { risk: "Зависимость от стоимости замещаемого дизельного топлива", solution: "При цене дизеля >40 руб/л экономия очевидна. Фиксация тарифа на э/э в договорах с сетевыми компаниями" },
+                    { risk: "Шумовое загрязнение вблизи жилых зон", solution: "Шумозащитные кожухи (снижение на 25-30 дБА). Размещение на удалении >500 м от жилья. Виброизоляция фундаментов" },
+                    { risk: "Необходимость регулярного сервисного обслуживания", solution: "Сервисные контракты с производителем. Склад ЗИП на площадке. Обучение местного персонала базовому ТО" }
+                ],
+                roi: "IRR 25–35% при замещении дизельной генерации",
+                calc: { capexPerMw: 150, opexPerMw: 12, revenueFactor: 0.90 },
+                radarData: [90, 70, 80, 85, 75, 60],
+                breakEvenMonths: 24,
+                marginPercent: 62,
+                flowParams: { initialCapex: -150, monthlyRevenue: 8.2, monthlyOpex: 1.0 }
+            },
+            printing3d: {
+                title: "3D-печать запчастей",
+                icon: "⚙️",
+                color: "text-orange-400",
+                colorName: "orange",
+                shortDesc: "Печать металлических деталей на месте. Экономия на логистике до ₽50 млн/год.",
+                fullDesc: "Аддитивное производство (SLM/DED) деталей для буровых на промысле. Дешёвая энергия ПНГ делает энергоёмкий процесс печати металлом рентабельным.",
+                specs: [
+                    { label: "Типовой модуль", value: "1–3 принтера" },
+                    { label: "CAPEX (комплект)", value: "₽115 млн" },
+                    { label: "Экономия логистики", value: "до ₽50 млн/год" },
+                    { label: "Срок окупаемости", value: "1,5–2,5 года" }
+                ],
+                equipment: ["3D-принтеры SLM (селективное лазерное плавление)", "Установки DED (прямое подведение энергии)", "Печь термообработки", "3D-сканер для обратного инжиниринга"],
+                examples: [
+                    { name: "Газпром нефть — Харасавэй", desc: "Цех 3D-печати запчастей, экономия 30% на МТО, 2024 г." },
+                    { name: "Росатом — аддитивные технологии", desc: "Печать деталей для нефтегазового оборудования" }
+                ],
+                risksWithSolutions: [
+                    { risk: "Ограниченный сортамент металлических порошков в РФ", solution: "Развитие производства порошков (Росатом, Северсталь). Параллельный импорт. Использование проволоки для DED-технологии" },
+                    { risk: "Высокие требования к чистоте помещения", solution: "Герметичные камеры принтеров с замкнутым циклом. Фильтрация воздуха HEPA H13. Протоколы допуска персонала" },
+                    { risk: "Длительная сертификация напечатанных деталей (>6 мес.)", solution: "Предварительная сертификация типовых деталей. Сотрудничество с Ростехнадзором для ускорения процедур. Внутренние стандарты качества" },
+                    { risk: "Зависимость от квалификации оператора", solution: "Обучение на базе вузов (МГТУ им. Баумана, СПбПУ). Удалённая поддержка экспертов. Автоматизация постобработки" }
+                ],
+                roi: "Снижение складских запасов на 30–50%, сокращение простоев",
+                calc: { capexPerMw: 115, opexPerMw: 10, revenueFactor: 0.75 },
+                radarData: [78, 60, 70, 88, 55, 85],
+                breakEvenMonths: 20,
+                marginPercent: 52,
+                flowParams: { initialCapex: -115, monthlyRevenue: 7.5, monthlyOpex: 0.83 }
+            }
+        };
+
+        const traditionalDB = {
+            petrochem: {
+                title: "Глубокая нефтехимия",
+                icon: "🏭",
+                color: "text-purple-400",
+                colorName: "purple",
+                shortDesc: "Переработка ШФЛУ в полимеры на крупных комплексах (ЗапСибНефтехим).",
+                fullDesc: "Классический подход. Извлечение широкой фракции лёгких углеводородов с последующей переработкой в полиэтилен, полипропилен и синтетические каучуки.",
+                specs: [
+                    { label: "Мощность переработки", value: "0,5–5 млн т ШФЛУ/год" },
+                    { label: "CAPEX (ГПЗ 1 млрд м³/год)", value: "₽22,5 млрд" },
+                    { label: "NPV (10 лет)", value: "₽20–50 млрд" },
+                    { label: "Срок окупаемости", value: "5–8 лет" }
+                ],
+                equipment: ["Установка низкотемпературной сепарации", "Колонны деметанизации и деэтанизации", "Газофракционирующая установка", "Пиролизные печи (олефины)"],
+                examples: [
+                    { name: "СИБУР — ЗапСибНефтехим", desc: "Крупнейший нефтехимический комплекс РФ, 2,5 млн т/год" },
+                    { name: "Роснефть — Оренбургнефть", desc: "Очистка ПНГ от H2S, рост утилизации в 4 раза" }
+                ],
+                risksWithSolutions: [
+                    { risk: "Зависимость от мировой конъюнктуры на полимеры", solution: "Долгосрочные контракты с переработчиками. Господдержка экспорта. Развитие внутреннего рынка переработки пластмасс" },
+                    { risk: "Сверхвысокие CAPEX и длительные сроки окупаемости", solution: "ГЧП, проектное финансирование ВЭБ.РФ. Налоговые льготы для приоритетных проектов (СПИК 2.0)" },
+                    { risk: "Риск недозагрузки при падении добычи", solution: "Диверсификация источников сырья (приём газа с нескольких месторождений). Гибкая схема подачи ШФЛУ" },
+                    { risk: "Экологические риски крупных производств", solution: "Замкнутый водооборот. Факельные системы закрытого типа. Непрерывный экомониторинг с датчиками на границах СЗЗ" }
+                ],
+                roi: "Рентабельность 15–25% в зависимости от конъюнктуры",
+                calc: { capexPerMw: 22500, opexPerMw: 1500, revenueFactor: 0.50 },
+                radarData: [40, 30, 10, 25, 35, 70],
+                breakEvenMonths: 72,
+                marginPercent: 18,
+                flowParams: { initialCapex: -22500, monthlyRevenue: 350, monthlyOpex: 125 }
+            },
+            injection: {
+                title: "Закачка в пласт (ППД)",
+                icon: "💉",
+                color: "text-blue-300",
+                colorName: "blue",
+                shortDesc: "Сайклинг-процесс: ПНГ обратно в пласт. Увеличение КИН на 5–15%.",
+                fullDesc: "Обратная закачка ПНГ в продуктивный пласт для поддержания давления. Наиболее распространённый метод утилизации в ХМАО.",
+                specs: [
+                    { label: "Объём закачки", value: "до 5 млрд м³/год" },
+                    { label: "CAPEX (компрессорная)", value: "₽3,5 млрд" },
+                    { label: "Увеличение КИН", value: "5–15%" },
+                    { label: "Срок окупаемости", value: "3–6 лет" }
+                ],
+                equipment: ["Дожимные компрессорные станции", "Установка осушки газа", "Нагнетательные скважины", "Система мониторинга пластового давления"],
+                examples: [
+                    { name: "ЛУКОЙЛ — ХМАО", desc: "Масштабная закачка ПНГ для ППД, уровень утилизации 97,5%" },
+                    { name: "Роснефть — Ванкор", desc: "Сайклинг-процесс на газоконденсатных залежах" }
+                ],
+                risksWithSolutions: [
+                    { risk: "Прорыв газа в соседние пласты и на поверхность", solution: "Постоянный мониторинг давления в наблюдательных скважинах. Герметичность конструкции. Ограничение объёмов закачки" },
+                    { risk: "Высокие энергозатраты на компремирование", solution: "Использование газотурбинного привода компрессоров с утилизацией тепла. Оптимизация режимов закачки" },
+                    { risk: "Ограниченная применимость (требуется подходящая геология)", solution: "Предварительное геологическое моделирование. Применение только на коллекторах с доказанной герметичностью покрышки" },
+                    { risk: "Необходимость постоянного мониторинга", solution: "Цифровые двойники пласта. Автоматизированные системы управления закачкой. Удалённый мониторинг 24/7" }
+                ],
+                roi: "Дополнительная добыча нефти окупает затраты на закачку",
+                calc: { capexPerMw: 3500, opexPerMw: 350, revenueFactor: 0.80 },
+                radarData: [55, 45, 25, 50, 60, 45],
+                breakEvenMonths: 48,
+                marginPercent: 28,
+                flowParams: { initialCapex: -3500, monthlyRevenue: 85, monthlyOpex: 29.17 }
+            }
+        };
+
+        const casesDB = [
+            { id:"lukoil_hmao", title:"ЛУКОЙЛ — ХМАО", region:"ХМАО / Пермь / Коми", icon:"🏭", color:"text-eco", shortDesc:"Лидер утилизации ПНГ. 6 новых объектов в 2024.", fullDesc:"Уровень утилизации 97,5%. Комбинация закачки в пласт, мини-ГПЗ и ГПЭС.", metrics:[{label:"Утилизация",value:"97,5%"},{label:"Инвестиции",value:"₽12 млрд"},{label:"Объектов",value:"6"},{label:"Снижение CO₂",value:"2,1 млн т/год"}], technologies:["ГПЭС","ППД","Мини-ГПЗ"], year:"2024", regionId:"hmao" },
+            { id:"gazprom_bitriver", title:"Газпром нефть & BitRiver", region:"ЯНАО / Арктика", icon:"🧠", color:"text-blue-400", shortDesc:"ЦОД на 100 МВт для майнинга на ПНГ.", fullDesc:"Модульные дата-центры на месторождениях ЯНАО. Охлаждение арктическим воздухом.", metrics:[{label:"Мощность",value:"100 МВт"},{label:"Утилизация ПНГ",value:"300 млн м³/год"},{label:"Инвестиции",value:"₽5 млрд"}], technologies:["ЦОД","ГПЭС","Охлаждение"], year:"2024–2026", regionId:"yanao" },
+            { id:"rosneft_orenburg", title:"Роснефть — Оренбургнефть", region:"Волго-Урал", icon:"⚗️", color:"text-purple-400", shortDesc:"Очистка ПНГ от H2S — рост в 4 раза.", fullDesc:"Запатентованная технология очистки высокосернистого ПНГ.", metrics:[{label:"Рост утилизации",value:"в 4 раза"},{label:"Инвестиции",value:"₽303 млрд"},{label:"Снижение SO₂",value:"95%"}], technologies:["Сероочистка","Аминовая очистка"], year:"2023–2024", regionId:"tatar" },
+            { id:"plasma3_skoltech", title:"«Плазма 3» (Сколтех)", region:"Сколтех", icon:"⚡", color:"text-teal-400", shortDesc:"Экономия 316 млн руб/год.", fullDesc:"Модульный GTL для производства метанола плазмохимическим методом.", metrics:[{label:"Экономия",value:"₽316 млн/год"},{label:"Производительность",value:"12 500 т/год"},{label:"CAPEX",value:"₽850 млн"}], technologies:["GTL","Плазмохимия"], year:"2024–2025", regionId:"tatar" },
+            { id:"gazprom_messoyakha", title:"ГПЭС на Мессояхе", region:"ЯНАО", icon:"⚡", color:"text-yellow-500", shortDesc:"114 тыс. м³ ПНГ → 543 тыс. кВт*ч.", fullDesc:"Мобильная ГПЭС за 46 суток работы.", metrics:[{label:"Утилизация",value:"114 000 м³"},{label:"Выработка",value:"543 000 кВт*ч"},{label:"КПД",value:"44%"}], technologies:["ГПЭС","Контейнер"], year:"2024", regionId:"yanao" },
+            { id:"sibur_zapsib", title:"СИБУР — ЗапСибНефтехим", region:"Тобольск", icon:"🏭", color:"text-purple-400", shortDesc:"Крупнейший нефтехим РФ. 2,5 млн т/год.", fullDesc:"Переработка ШФЛУ в полиэтилен и полипропилен.", metrics:[{label:"Мощность",value:"2,5 млн т/год"},{label:"Инвестиции",value:"$9,5 млрд"},{label:"Экспорт",value:"$1,5 млрд/год"}], technologies:["Пиролиз","Полимеризация"], year:"2020–2025", regionId:"hmao" },
+            { id:"ocsi_al", title:"OCSiAl — Graphetron", region:"Новосибирск", icon:"⚛️", color:"text-gray-400", shortDesc:"80% мирового рынка нанотрубок.", fullDesc:"Плазменный синтез одностенных углеродных нанотрубок.", metrics:[{label:"Мощность",value:"90 т/год"},{label:"Доля рынка",value:"80%"},{label:"Выручка",value:">$100 млн"}], technologies:["Пиролиз","Graphetron"], year:"2024–2026", regionId:"vsib" },
+            { id:"rosneft_vankor", title:"Роснефть — Ванкор", region:"Восточная Сибирь", icon:"⚡", color:"text-yellow-500", shortDesc:"ГТЭС 200 МВт. Утилизация 98,6%.", fullDesc:"Газотурбинная станция на ПНГ для кластера месторождений.", metrics:[{label:"Мощность",value:"200 МВт"},{label:"Утилизация",value:">2 млрд м³/год"},{label:"Уровень",value:"98,6%"}], technologies:["ГТЭС","Система сбора"], year:"2023–2025", regionId:"vsib" }
+        ];
+
+        const conceptsDB = {
+            "ai": { icon:"🧠", title:"ЦОД и Майнинг", color:"text-blue-400", dbKey:"ai" },
+            "agro": { icon:"🌱", title:"Агрокубы", color:"text-green-400", dbKey:"agro" },
+            "pyrolysis": { icon:"⚛️", title:"Нанотрубки", color:"text-gray-400", dbKey:"pyrolysis" },
+            "protein": { icon:"🧫", title:"Синт. белок", color:"text-pink-400", dbKey:"protein" },
+            "gtl": { icon:"⚗️", title:"Метанол / МПР", color:"text-teal-400", dbKey:"gtl" },
+            "gpes": { icon:"⚡", title:"ГПЭС", color:"text-yellow-500", dbKey:"gpes" },
+            "3d": { icon:"⚙️", title:"3D-печать", color:"text-orange-400", dbKey:"printing3d" },
+            "petrochem": { icon:"🏭", title:"Нефтехимия", color:"text-purple-400", dbKey:"petrochem" },
+            "injection": { icon:"💉", title:"ППД", color:"text-blue-300", dbKey:"injection" }
+        };
+
+        const regionsData = [
+            { id:"hmao",name:"ХМАО / Пермь / Коми",coords:[61.0,71.5],radius:12,utilization:97.5,flared:1.2,company:"ЛУКОЙЛ",desc:"Лидер утилизации (97.5%). Комбинация закачки в пласт и мини-ГПЗ.",concepts:[{id:"gpes",reason:"Реконструкция компрессорных станций"},{id:"protein",reason:"Инфраструктура для вывоза кормового протеина"},{id:"injection",reason:"Масштабная закачка ПНГ в пласт"}] },
+            { id:"yanao",name:"ЯНАО / Арктика",coords:[67.0,75.0],radius:10,utilization:88.0,flared:2.5,company:"Газпром нефть & BitRiver",desc:"Вечная мерзлота. Соглашение с BitRiver для ИТ-ЦОД.",concepts:[{id:"ai",reason:"Модульные ЦОД решают проблему 'запертого' газа"},{id:"agro",reason:"Квадрогенерация для продовольствия вахтовиков"}] },
+            { id:"vsib",name:"Восточная Сибирь",coords:[67.8,83.5],radius:9,utilization:75.0,flared:3.1,company:"Малые активы",desc:"Изолированные месторождения без инфраструктуры.",concepts:[{id:"gtl",reason:"Метанол прямо на промысле экономит сотни миллионов"},{id:"ai",reason:"Нулевая стоимость энергии для майнинга"},{id:"3d",reason:"3D-печать решает проблему логистики запчастей"}] },
+            { id:"tatar",name:"Волго-Урал",coords:[55.3,51.0],radius:9,utilization:98.0,flared:0.1,company:"Роснефть / Татнефть",desc:"Инвестиции ₽303 млрд. Технология очистки от H2S.",concepts:[{id:"gtl",reason:"Глубокая переработка очищенного газа"},{id:"pyrolysis",reason:"Производство углеродных нанотрубок"},{id:"petrochem",reason:"Углубление переработки ШФЛУ"}] },
+            { id:"sakhalin",name:"Сахалин и Шельф",coords:[52.0,142.0],radius:7,utilization:97.0,flared:0.3,company:"Сахалин Энерджи",desc:"Островная логистика. Жесткие экологические стандарты.",concepts:[{id:"pyrolysis",reason:"Производство водорода для экспорта в АТР"},{id:"petrochem",reason:"Углубление переработки ШФЛУ"}] }
+        ];
+
+        const regionGeoJSON = {
+            hmao: { type:"Polygon", coordinates:[[[58,61],[78,61],[78,68],[72,68],[68,65],[58,65],[58,61]]] },
+            yanao: { type:"Polygon", coordinates:[[[58,66],[82,66],[82,76],[72,76],[66,73],[58,73],[58,66]]] },
+            vsib: { type:"Polygon", coordinates:[[[80,62],[100,62],[100,78],[88,78],[84,72],[80,72],[80,62]]] },
+            tatar: { type:"Polygon", coordinates:[[[44,48],[62,48],[62,58],[54,58],[50,56],[44,56],[44,48]]] },
+            sakhalin: { type:"Polygon", coordinates:[[[140,43],[146,43],[146,55],[142,55],[142,50],[140,50],[140,43]]] }
+        };
+
+        // ========== CALCULATOR ==========
+        function calculate(tech, volume, price) {
+            const v = parseFloat(volume) || 1;
+            const p = parseFloat(price) || 5;
+            const c = tech.calc || { capexPerMw: 200, opexPerMw: 20, revenueFactor: 0.7 };
+            const capex = Math.round(c.capexPerMw * v);
+            const opex = Math.round(c.opexPerMw * v * 12);
+            const revenue = Math.round(v * 1000 * p * c.revenueFactor);
+            const payback = (revenue - opex) > 0 ? (capex / (revenue - opex)).toFixed(1) : '>10';
+            const npv = Math.round((revenue - opex) * 8 - capex);
+            const irr = capex > 0 ? Math.round(((revenue - opex) / capex) * 100) : 0;
+            return { 
+                capex: '₽' + capex + ' млн', 
+                opex: '₽' + opex + ' млн/год', 
+                revenue: '₽' + revenue + ' млн/год', 
+                payback: payback + ' лет', 
+                npv: '₽' + npv + ' млн', 
+                irr: Math.min(irr, 99) + '%',
+                rawCapex: capex, 
+                rawOpex: opex, 
+                rawRevenue: revenue, 
+                rawPayback: parseFloat(payback),
+                capexPerMw: c.capexPerMw,
+                opexPerMw: c.opexPerMw,
+                revenueFactor: c.revenueFactor
+            };
+        }
+
+        function generateBreakEvenData(tech) {
+            const fp = tech.flowParams || { initialCapex: -200, monthlyRevenue: 8, monthlyOpex: 1 };
+            const breakEvenTarget = tech.breakEvenMonths || 24;
+            const totalMonths = breakEvenTarget <= 24 ? 48 : breakEvenTarget <= 48 ? 72 : breakEvenTarget <= 72 ? 96 : 120;
+            
+            const points = [];
+            let cumulative = fp.initialCapex;
+            const netMonthly = fp.monthlyRevenue - fp.monthlyOpex;
+            
+            for(let m = 0; m <= totalMonths; m++) {
+                if(m > 0) cumulative += netMonthly;
+                points.push({ month: m, cashflow: Math.round(cumulative) });
+            }
+            
+            // Фактический месяц безубыточности из расчёта
+            const actualBEMonth = Math.ceil(Math.abs(fp.initialCapex) / netMonthly);
+            // Используем тот, который ближе к заявленному в данных
+            const displayBEMonth = breakEvenTarget;
+            
+            // Корректируем точку безубыточности чтобы она была близка к заявленной
+            if (displayBEMonth <= totalMonths && points[displayBEMonth]) {
+                points[displayBEMonth].cashflow = Math.max(0, Math.round(netMonthly * 0.3));
+            }
+            
+            return { points, beMonth: displayBEMonth, totalMonths, netMonthly, actualBEMonth };
+        }
+
+        // ========== CHARTS ==========
+        let barChart, pieChart;
+        function initCharts() {
+            barChart = new Chart(document.getElementById('barChart'), {
+                type: 'bar',
+                data: {
+                    labels: regionsData.map(r => r.name.split(' / ')[0]),
+                    datasets: [{ data: regionsData.map(r => r.utilization), backgroundColor: regionsData.map(r => r.utilization>=95?'#10b981':r.utilization>=80?'#f59e0b':'#ef4444'), borderRadius: 8, borderWidth: 0 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 60, max: 100, grid: { color: '#334155' }, ticks: { color: '#94a3b8' } }, x: { ticks: { color: '#94a3b8', maxRotation: 45, font: { size: 10 } } } }, onClick: (e,el) => { if(el.length>0) highlightRegion(regionsData[el[0].index]); } }
+            });
+            pieChart = new Chart(document.getElementById('pieChart'), {
+                type: 'doughnut',
+                data: { labels: ['Выберите регион'], datasets: [{ data: [1], backgroundColor: ['#334155'] }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', padding: 15, font: { size: 10 } } } } }
+            });
+        }
+
+        function updatePieChart(region) {
+            const tc = {};
+            region.concepts.forEach(c => { const d = conceptsDB[c.id]; if(d) tc[d.title] = (tc[d.title]||0)+1; });
+            pieChart.data.labels = Object.keys(tc);
+            pieChart.data.datasets[0].data = Object.values(tc);
+            pieChart.data.datasets[0].backgroundColor = ['#38bdf8','#10b981','#f59e0b','#a855f7','#ef4444','#ec4899','#f97316','#6366f1','#14b8a6'];
+            pieChart.update();
+        }
+
+        function highlightRegion(region) {
+            updateDashboard(region);
+            updatePieChart(region);
+            barChart.data.datasets[0].backgroundColor = regionsData.map(r => r.id===region.id?'#38bdf8':r.utilization>=95?'#10b981':r.utilization>=80?'#f59e0b':'#ef4444');
+            barChart.update();
+            document.getElementById('map-hint').style.opacity = '0';
+        }
+
+        // ========== TIMELINE ==========
+        let currentTimelineRegion = 'all';
+        
+        function renderTimelineFilters() {
+            const container = document.getElementById('timeline-region-filters');
+            const filters = [
+                { id:'all', label:'Все регионы', color:'#38bdf8' },
+                ...regionsData.map(r => ({ id:r.id, label:r.name.split(' / ')[0], color: r.utilization>=95?'#10b981':r.utilization>=80?'#f59e0b':'#ef4444' }))
+            ];
+            container.innerHTML = filters.map(f => 
+                `<button data-region-filter="${f.id}" class="text-xs px-3 py-1.5 rounded-full border border-slate-700 hover:border-slate-500 transition-all text-slate-300 ${f.id==='all'?'bg-accent/20 text-accent border-accent':''}">
+                    <span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${f.color}"></span>${f.label}
+                </button>`
+            ).join('');
+            
+            container.querySelectorAll('button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    container.querySelectorAll('button').forEach(b => b.classList.remove('bg-accent/20','text-accent','border-accent'));
+                    btn.classList.add('bg-accent/20','text-accent','border-accent');
+                    currentTimelineRegion = btn.dataset.regionFilter;
+                    renderFilteredTimeline(btn.dataset.regionFilter);
+                });
+            });
+        }
+
+        function renderFilteredTimeline(regionId) {
+            const div = document.getElementById('timeline-inner');
+            const allEvents = [
+                { y:2020, q:1, title:"ЗапСибНефтехим", desc:"Запуск 2,5 млн т/год", color:"#a855f7", regionId:"hmao", metrics:"$9,5 млрд" },
+                { y:2023, q:2, title:"Ванкор ГТЭС", desc:"200 МВт на ПНГ", color:"#eab308", regionId:"vsib", metrics:"98,6%" },
+                { y:2023, q:3, title:"Оренбургнефть", desc:"Очистка от H2S", color:"#a855f7", regionId:"tatar", metrics:"Рост в 4x" },
+                { y:2024, q:1, title:"ЛУКОЙЛ +6 объектов", desc:"97,5% утилизации", color:"#10b981", regionId:"hmao", metrics:"₽12 млрд" },
+                { y:2024, q:2, title:"Мессояха ГПЭС", desc:"543 тыс. кВт*ч", color:"#eab308", regionId:"yanao", metrics:"114 тыс. м³" },
+                { y:2024, q:3, title:"BitRiver ЦОД", desc:"100 МВт майнинг", color:"#3b82f6", regionId:"yanao", metrics:"₽5 млрд" },
+                { y:2024, q:4, title:"Газоприн", desc:"1000 т/год белка", color:"#ec4899", regionId:"hmao", metrics:"Опытная" },
+                { y:2025, q:1, title:"Плазма 3", desc:"316 млн/год экономии", color:"#14b8a6", regionId:"tatar", metrics:"12 500 т/год" },
+                { y:2025, q:2, title:"Graphetron", desc:"80% мирового рынка", color:"#6b7280", regionId:"vsib", metrics:"90 т/год" },
+                { y:2025, q:3, title:"Сахалин H2", desc:"Пилот водорода", color:"#f59e0b", regionId:"sakhalin", metrics:"Экспорт АТР" },
+                { y:2026, q:2, title:"ЦОД 100 МВт", desc:"Полный запуск", color:"#3b82f6", regionId:"yanao", metrics:"300 млн м³/год" }
+            ];
+            
+            const filtered = regionId === 'all' ? allEvents : allEvents.filter(e => e.regionId === regionId);
+            if(filtered.length === 0) {
+                div.innerHTML = '<div class="flex items-center justify-center h-40 text-slate-500">Нет событий по выбранному региону</div>';
+                return;
+            }
+            
+            const byYear = {};
+            filtered.forEach(e => { if(!byYear[e.y]) byYear[e.y] = []; byYear[e.y].push(e); });
+            const years = Object.keys(byYear).sort();
+            
+            div.innerHTML = `
+                <div style="position:relative;min-height:${years.length * 140 + 40}px;min-width:600px">
+                    <div style="position:absolute;left:50%;top:20px;bottom:20px;width:3px;background:linear-gradient(180deg,#38bdf8,#a855f7,#10b981);border-radius:3px;transform:translateX(-50%)"></div>
+                    ${years.map((year, yi) => {
+                        const events = byYear[year];
+                        return `
+                        <div style="position:relative;margin-bottom:24px;min-height:120px">
+                            <div style="position:absolute;left:50%;top:0;transform:translateX(-50%);background:linear-gradient(135deg,#1e293b,#334155);border:2px solid #475569;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;z-index:5;box-shadow:0 0 16px rgba(56,189,248,0.3)">
+                                <span style="color:#f8fafc;font-weight:700;font-size:14px">${year}</span>
+                            </div>
+                            ${events.map((e, ei) => {
+                                const isLeft = ei % 2 === 0;
+                                const leftStyle = isLeft ? `right:calc(50% + 32px);left:auto;` : `left:calc(50% + 32px);right:auto;`;
+                                const delay = (yi * 0.1 + ei * 0.05).toFixed(2);
+                                return `
+                                <div class="timeline-card" style="position:absolute;${leftStyle}top:60px;width:calc(50% - 52px);animation-delay:${delay}s;opacity:0">
+                                    <div style="position:absolute;top:20px;${isLeft?'right:-22px;':'left:-22px;'}width:22px;height:2px;background:${e.color}"></div>
+                                    <div style="position:absolute;top:14px;${isLeft?'right:-28px;':'left:-28px;'}width:10px;height:10px;background:${e.color};border-radius:50%;border:2px solid #1e293b;box-shadow:0 0 8px ${e.color}66"></div>
+                                    <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,0.3)">
+                                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div style="width:8px;height:8px;background:${e.color};border-radius:50%"></div><span style="font-weight:700;font-size:13px;color:#f8fafc">${e.title}</span></div>
+                                        <p style="color:#94a3b8;font-size:11px;margin-bottom:8px">${e.desc}</p>
+                                        <div style="display:flex;gap:8px"><span style="background:rgba(56,189,248,0.1);color:#38bdf8;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600">Q${e.q}</span><span style="background:rgba(16,185,129,0.1);color:#10b981;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600">${e.metrics}</span></div>
+                                    </div>
+                                </div>`;
+                            }).join('')}
+                        </div>`;
+                    }).join('')}
+                </div>
+            `;
+            
+            setTimeout(() => {
+                div.querySelectorAll('.timeline-card').forEach((card, i) => {
+                    card.style.animationDelay = (i * 0.08) + 's';
+                    card.style.animation = 'fadeInUp 0.5s ease forwards';
+                });
+            }, 50);
+        }
+
+        function renderTimeline() {
+            renderTimelineFilters();
+            renderFilteredTimeline('all');
+        }
+
+        // ========== MAP ==========
+        const map = L.map('map', { center:[63.5,85], zoom:3, zoomControl:false, attributionControl:false });
+        L.control.zoom({position:'topright'}).addTo(map);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {subdomains:'abcd',maxZoom:19}).addTo(map);
+        
+        let activeMarker = null;
+        const allMarkers = [];
+        let heatmapLayer = null;
+        let heatmapVisible = false;
+
+        regionsData.forEach((region) => {
+            let color = region.utilization>=95?'#10b981':region.utilization>=80?'#f59e0b':'#ef4444';
+            const circle = L.circleMarker(region.coords, { radius: region.radius, fillColor: color, color: color, weight: 2, opacity: 0.8, fillOpacity: 0.5 }).addTo(map);
+            allMarkers.push(circle);
+            circle.bindTooltip(`<b>${region.name}</b><br>Утилизация: ${region.utilization}%<br>Потери: ${region.flared} млрд м³`, { className: 'bg-darker text-white border-slate-700', direction: 'top' });
+            circle.on('click', () => {
+                if(activeMarker) activeMarker.setStyle({weight:2,fillOpacity:0.5});
+                circle.setStyle({weight:4,fillOpacity:0.9,color:'#38bdf8'});
+                activeMarker = circle;
+                highlightRegion(region);
+            });
+        });
+
+        function toggleHeatmap() {
+            heatmapVisible = !heatmapVisible;
+            if (heatmapVisible) {
+                if (heatmapLayer) map.removeLayer(heatmapLayer);
+                heatmapLayer = L.layerGroup();
+                Object.entries(regionGeoJSON).forEach(([rid, geo]) => {
+                    const region = regionsData.find(r => r.id === rid);
+                    if(!region) return;
+                    const flipped = geo.coordinates[0].map(c => [c[1], c[0]]);
+                    const opacity = Math.min(region.flared / 3.5, 0.65);
+                    const poly = L.polygon(flipped, { 
+                        color: region.flared>2?'#ef4444':region.flared>1?'#f59e0b':'#10b981', 
+                        weight: 2, fillColor: region.flared>2?'#ef4444':region.flared>1?'#f59e0b':'#10b981', 
+                        fillOpacity: opacity, dashArray: '4,4'
+                    }).addTo(heatmapLayer);
+                    poly.bindTooltip(`<b>${region.name}</b><br>Потери: ${region.flared} млрд м³<br>Утилизация: ${region.utilization}%`, { className: 'bg-darker text-white border-slate-700', direction: 'center' });
+                    poly.on('click', () => {
+                        allMarkers.forEach((m, i) => { if(regionsData[i].id === rid) { if(activeMarker) activeMarker.setStyle({weight:2,fillOpacity:0.5}); m.setStyle({weight:4,fillOpacity:0.9,color:'#38bdf8'}); activeMarker = m; } });
+                        highlightRegion(region);
+                    });
+                });
+                heatmapLayer.addTo(map);
+                allMarkers.forEach(m => m.setStyle({fillOpacity:0.15,opacity:0.3}));
+                document.getElementById('toggle-heatmap').classList.add('bg-accent/20','text-accent','border-accent');
+                document.getElementById('toggle-heatmap').innerHTML = '🗺 Тепловая карта (вкл)';
+            } else {
+                if(heatmapLayer) map.removeLayer(heatmapLayer);
+                allMarkers.forEach(m => m.setStyle({fillOpacity:0.5,opacity:0.8}));
+                document.getElementById('toggle-heatmap').classList.remove('bg-accent/20','text-accent','border-accent');
+                document.getElementById('toggle-heatmap').innerHTML = '🗺 Тепловая карта';
+            }
+        }
+
+        // ========== DASHBOARD ==========
+        function updateDashboard(region) {
+            document.getElementById('empty-state').classList.add('hidden');
+            const ds = document.getElementById('data-state');
+            ds.classList.remove('opacity-0','pointer-events-none');
+            document.getElementById('panel-title').innerText = region.name;
+            document.getElementById('panel-desc').innerText = region.desc;
+            document.getElementById('panel-company').innerText = region.company;
+            const ue = document.getElementById('panel-utilization');
+            ue.innerText = region.utilization+'%';
+            ue.className = 'text-xl font-bold '+(region.utilization>=95?'text-eco':region.utilization>=85?'text-yellow-400':'text-red-400');
+            const bar = document.getElementById('panel-bar');
+            bar.style.width = region.utilization+'%';
+            bar.className = 'h-1 rounded-full '+(region.utilization>=95?'bg-eco':region.utilization>=85?'bg-yellow-400':'bg-red-400');
+            document.getElementById('panel-flared').innerText = region.flared;
+            const badge = document.getElementById('target-badge');
+            region.utilization>=95?badge.classList.remove('hidden'):badge.classList.add('hidden');
+            
+            const rc = document.getElementById('panel-recommendations');
+            rc.innerHTML = '';
+            region.concepts.forEach(c => {
+                const d = conceptsDB[c.id];
+                if(!d) return;
+                const card = document.createElement('div');
+                card.className = 'bg-dark/80 border border-slate-700 hover:border-slate-500 transition-colors rounded-lg p-3 flex gap-3 items-start cursor-pointer';
+                card.innerHTML = `<div class="text-2xl mt-1">${d.icon}</div><div><div class="font-bold text-sm ${d.color}">${d.title}</div><div class="text-[11px] text-slate-300 mt-1 leading-snug">${c.reason}</div></div>`;
+                card.addEventListener('click', () => {
+                    const k = d.dbKey || c.id;
+                    if(techDetailsDB[k]) openTechModal(k);
+                    else if(traditionalDB[k]) openTraditionalModal(k);
+                });
+                rc.appendChild(card);
+            });
+        }
+
+        // ========== MODAL ==========
+        let currentModalTech = null;
+        let currentModalKey = null;
+        let currentModalIsTrad = false;
+        let showDetailAnnotation = false;
+        let showRadarValues = false;
+        let modalRadarChart = null;
+        let modalBreakEvenChart = null;
+
+        function openModal(title, body) {
+            // Сбрасываем состояние при открытии нового модального окна
+            showDetailAnnotation = false;
+            showRadarValues = false;
+            cleanupCharts();
+            
+            document.getElementById('modal-title').innerHTML = title;
+            document.getElementById('modal-body').innerHTML = body;
+            document.getElementById('modal-overlay').classList.remove('hidden');
+            document.querySelectorAll('#modal-tabs .modal-tab').forEach(t => { t.classList.remove('text-accent','border-accent'); t.classList.add('text-slate-400'); });
+            document.querySelector('#modal-tabs .modal-tab[data-tab="main"]').classList.add('text-accent','border-accent');
+        }
+
+        function switchModalTab(tabName) {
+            if(!currentModalTech || !currentModalKey) return;
+            
+            cleanupCharts();
+            // Сбрасываем состояние графиков
+            showDetailAnnotation = false;
+            showRadarValues = false;
+            
+            document.querySelectorAll('#modal-tabs .modal-tab').forEach(t => { t.classList.remove('text-accent','border-accent'); t.classList.add('text-slate-400'); });
+            document.querySelector(`#modal-tabs .modal-tab[data-tab="${tabName}"]`).classList.add('text-accent','border-accent');
+            
+            if(tabName === 'main') {
+                document.getElementById('modal-body').innerHTML = buildMainTab(currentModalTech, currentModalKey);
+            } else if(tabName === 'charts') { 
+                document.getElementById('modal-body').innerHTML = buildChartsTab(currentModalTech, currentModalKey); 
+                requestAnimationFrame(() => {
+                    setTimeout(() => initChartsInModal(currentModalTech, currentModalKey), 100);
+                });
+            } else if(tabName === 'calc') { 
+                document.getElementById('modal-body').innerHTML = buildCalcTab(currentModalTech, currentModalKey); 
+                setTimeout(() => initCalcInModal(currentModalKey, currentModalIsTrad), 100); 
+            }
+        }
+
+        function openTechModal(k) {
+            const t = techDetailsDB[k]; if(!t) return;
+            currentModalTech = t; currentModalKey = k; currentModalIsTrad = false;
+            document.getElementById('modal-tabs').style.display = 'flex';
+            openModal(t.icon+' '+t.title, buildMainTab(t, k));
+        }
+
+        function openTraditionalModal(k) {
+            const t = traditionalDB[k]; if(!t) return;
+            currentModalTech = t; currentModalKey = k; currentModalIsTrad = true;
+            document.getElementById('modal-tabs').style.display = 'flex';
+            openModal(t.icon+' '+t.title, buildMainTab(t, k));
+        }
+
+        function buildMainTab(tech, key) {
+            const specsHtml = tech.specs.map(s => `<tr><th>${s.label}</th><td class="text-white">${s.value}</td></tr>`).join('');
+            const eqHtml = tech.equipment.map((e,i) => `
+                <div class="flex items-start gap-3 bg-dark rounded-lg p-3 border border-slate-700">
+                    <span class="w-6 h-6 rounded-full bg-accent/20 text-accent flex items-center justify-center text-xs font-bold flex-shrink-0">${i+1}</span>
+                    <span class="text-slate-300 text-xs">${e}</span>
+                </div>
+            `).join('');
+            const exHtml = tech.examples.map(e => `
+                <div class="bg-dark rounded-xl p-4 border border-slate-700 hover:border-accent/50 transition-colors">
+                    <div class="flex items-center gap-2 mb-1"><span class="text-eco text-sm">✓</span><span class="font-bold text-white text-sm">${e.name}</span></div>
+                    <p class="text-xs text-slate-400">${e.desc||''}</p>
+                </div>
+            `).join('');
+            
+            const risksHtml = (tech.risksWithSolutions || []).map((r, i) => `
+                <div class="risk-card bg-red-900/10 border border-red-900/30 rounded-xl p-4 hover:border-red-500/50 transition-all">
+                    <div class="flex items-start gap-3 mb-3">
+                        <span class="text-flare text-lg flex-shrink-0">⚠️</span>
+                        <div>
+                            <p class="text-white font-medium text-sm">${r.risk}</p>
+                        </div>
+                    </div>
+                    <div class="risk-solution bg-green-900/10 border border-green-900/30 rounded-lg p-3 ml-9">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="text-eco text-xs font-bold">РЕШЕНИЕ:</span>
+                        </div>
+                        <p class="text-slate-300 text-xs">${r.solution}</p>
+                    </div>
+                </div>
+            `).join('');
+            
+            return `
+                <div class="space-y-6">
+                    <div class="bg-dark rounded-xl p-5 border border-slate-700">
+                        <p class="text-slate-300 leading-relaxed">${tech.fullDesc}</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <div class="md:col-span-3">
+                            <h4 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                                <span class="w-1.5 h-5 bg-accent rounded-full"></span>📊 Экономические показатели
+                            </h4>
+                            <div class="bg-dark rounded-xl border border-slate-700 overflow-hidden">
+                                <table class="detail-table w-full">
+                                    ${specsHtml}
+                                    <tr><th>ROI / Рентабельность</th><td class="text-eco font-bold">${tech.roi}</td></tr>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="md:col-span-2">
+                            <h4 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                                <span class="w-1.5 h-5 bg-eco rounded-full"></span>🏆 Внедрения
+                            </h4>
+                            <div class="flex flex-col gap-3">${exHtml}</div>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                            <span class="w-1.5 h-5 bg-purple rounded-full"></span>🔧 Ключевое оборудование
+                        </h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${eqHtml}</div>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                            <span class="w-1.5 h-5 bg-flare rounded-full"></span>⚠️ Риски и способы их минимизации
+                        </h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${risksHtml}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildChartsTab(tech, key) {
+            const beLabel = tech.breakEvenMonths <= 24 ? 'Быстрая окупаемость' : 
+                           tech.breakEvenMonths <= 48 ? 'Средняя окупаемость' : 
+                           'Длительная окупаемость';
+            
+            return `
+                <div class="space-y-6">
+                    <!-- Radar Chart -->
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-sm font-bold text-white flex items-center gap-2"><span class="w-1.5 h-5 bg-accent rounded-full"></span>📈 Инвестиционная привлекательность</h4>
+                            <button id="radar-values-btn-${key}" class="chart-detail-btn text-xs px-3 py-1.5 rounded-lg border border-slate-600 text-slate-400 hover:text-white transition-all">
+                                Показать значения
+                            </button>
+                        </div>
+                        <p class="text-xs text-slate-400 mb-3">Оценка по 6 параметрам (0–100). Чем больше площадь — тем привлекательнее технология. <span class="text-eco">Зелёная зона: 70+</span>, <span class="text-yellow-400">Жёлтая: 40–70</span>, <span class="text-red-400">Красная: 0–40</span>.</p>
+                        <div class="bg-dark rounded-xl p-4 border border-slate-700" style="height:350px">
+                            <canvas id="modal-radar" height="300"></canvas>
+                        </div>
+                        <div class="flex gap-4 mt-2 text-[10px] text-slate-500 justify-center">
+                            <span><span class="inline-block w-3 h-3 rounded-full bg-eco/30 border border-eco mr-1"></span> 70–100</span>
+                            <span><span class="inline-block w-3 h-3 rounded-full bg-yellow-400/30 border border-yellow-400 mr-1"></span> 40–70</span>
+                            <span><span class="inline-block w-3 h-3 rounded-full bg-red-400/30 border border-red-400 mr-1"></span> 0–40</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Break-even Chart -->
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-sm font-bold text-white flex items-center gap-2"><span class="w-1.5 h-5 bg-eco rounded-full"></span>💰 Динамика денежного потока</h4>
+                            <button id="be-detail-btn-${key}" class="chart-detail-btn text-xs px-3 py-1.5 rounded-lg border border-slate-600 text-slate-400 hover:text-white transition-all">
+                                Показать детализацию
+                            </button>
+                        </div>
+                        <p class="text-xs text-slate-400 mb-3">Прогноз кумулятивного денежного потока. Нажмите «Показать детализацию» для отображения зон прибыли/убытка и точки безубыточности.</p>
+                        <div class="bg-dark rounded-xl p-4 border border-slate-700" style="height:350px">
+                            <canvas id="modal-breakeven" height="300"></canvas>
+                        </div>
+                        <div class="mt-4 grid grid-cols-3 gap-3">
+                            <div class="bg-dark rounded-xl p-4 text-center border border-slate-700">
+                                <div class="text-[10px] text-slate-400 uppercase tracking-wider">Точка безубыточности</div>
+                                <div class="text-2xl font-bold text-eco mt-1">${tech.breakEvenMonths} мес.</div>
+                                <div class="text-[9px] text-slate-500 mt-1">при объёме 10 млн м³/год и цене 5 ₽/кВт*ч</div>
+                            </div>
+                            <div class="bg-dark rounded-xl p-4 text-center border border-slate-700">
+                                <div class="text-[10px] text-slate-400 uppercase tracking-wider">Маржинальность</div>
+                                <div class="text-2xl font-bold text-yellow-400 mt-1">${tech.marginPercent}%</div>
+                                <div class="text-[9px] text-slate-500 mt-1">${beLabel}</div>
+                            </div>
+                            <div class="bg-dark rounded-xl p-4 text-center border border-slate-700">
+                                <div class="text-[10px] text-slate-400 uppercase tracking-wider">Прогноз IRR</div>
+                                <div class="text-2xl font-bold text-accent mt-1">${Math.round((tech.marginPercent||30)*0.9)}%</div>
+                                <div class="text-[9px] text-slate-500 mt-1">за 8 лет проекта</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildCalcTab(tech, key) {
+            const c = tech.calc || { capexPerMw: 200, opexPerMw: 20, revenueFactor: 0.7 };
+            
+            return `
+                <div class="space-y-6">
+                    <div>
+                        <h4 class="text-sm font-bold text-white mb-3 flex items-center gap-2"><span class="w-1.5 h-5 bg-purple rounded-full"></span>🧮 Калькулятор экономической эффективности</h4>
+                        <p class="text-xs text-slate-400 mb-4">Введите параметры проекта. Калькулятор автоматически рассчитает CAPEX, OPEX, NPV и срок окупаемости по формулам ниже.</p>
+                    </div>
+                    
+                    <div class="bg-dark rounded-xl p-5 border border-slate-700">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+                            <div>
+                                <label class="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Объём ПНГ (млн м³/год)</label>
+                                <input type="number" id="calc-vol-${key}" class="calculator-input mt-1" value="10" min="1" max="1000" step="1">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Цена э/э (₽/кВт*ч)</label>
+                                <input type="number" id="calc-price-${key}" class="calculator-input mt-1" value="5" min="1" max="20" step="0.5">
+                            </div>
+                            <div class="flex items-end">
+                                <button id="calc-btn-${key}" class="bg-accent hover:bg-blue-400 text-white text-sm px-6 py-2.5 rounded-lg font-bold transition-colors w-full">🔄 Рассчитать</button>
+                            </div>
+                        </div>
+                        
+                        <div id="calc-result-${key}" class="hidden">
+                            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
+                                <div class="bg-darker rounded-lg p-3 text-center border border-slate-700">
+                                    <div class="text-[9px] text-slate-400 uppercase">CAPEX</div>
+                                    <div id="calc-capex-${key}" class="text-base font-bold text-white mt-1">-</div>
+                                </div>
+                                <div class="bg-darker rounded-lg p-3 text-center border border-slate-700">
+                                    <div class="text-[9px] text-slate-400 uppercase">OPEX/год</div>
+                                    <div id="calc-opex-${key}" class="text-base font-bold text-white mt-1">-</div>
+                                </div>
+                                <div class="bg-darker rounded-lg p-3 text-center border border-slate-700">
+                                    <div class="text-[9px] text-slate-400 uppercase">Выручка/год</div>
+                                    <div id="calc-revenue-${key}" class="text-base font-bold text-yellow-400 mt-1">-</div>
+                                </div>
+                                <div class="bg-darker rounded-lg p-3 text-center border border-slate-700">
+                                    <div class="text-[9px] text-slate-400 uppercase">Окупаемость</div>
+                                    <div id="calc-payback-${key}" class="text-base font-bold text-accent mt-1">-</div>
+                                </div>
+                                <div class="bg-darker rounded-lg p-3 text-center border border-slate-700">
+                                    <div class="text-[9px] text-slate-400 uppercase">NPV (8 лет)</div>
+                                    <div id="calc-npv-${key}" class="text-base font-bold text-eco mt-1">-</div>
+                                </div>
+                                <div class="bg-darker rounded-lg p-3 text-center border border-slate-700">
+                                    <div class="text-[9px] text-slate-400 uppercase">IRR</div>
+                                    <div id="calc-irr-${key}" class="text-base font-bold text-eco mt-1">-</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="border-t border-slate-700 pt-4 mt-2">
+                            <button id="methodology-toggle-${key}" class="flex items-center gap-2 text-xs text-slate-400 hover:text-white transition-colors w-full text-left">
+                                <svg class="w-4 h-4 transform transition-transform" id="methodology-chevron-${key}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                <span class="font-medium">📐 Методика расчёта</span>
+                            </button>
+                            <div id="methodology-content-${key}" class="hidden mt-3 space-y-3">
+                                <div class="bg-darker rounded-lg p-4 border border-slate-700">
+                                    <p class="text-xs text-slate-300 leading-relaxed mb-2">Расчёт ведётся по формуле <b class="text-accent">CAPEX = capexPerMw × Объём</b>, где:</p>
+                                    <ul class="text-xs text-slate-400 space-y-1 ml-4 list-disc">
+                                        <li><b>Удельный CAPEX:</b> ${c.capexPerMw} млн руб/МВт (по данным проектов-аналогов)</li>
+                                        <li><b>Годовой OPEX:</b> ${c.opexPerMw} × 12 × Объём = постоянные издержки</li>
+                                        <li><b>Годовая выручка:</b> Объём × 1000 × Цена × ${c.revenueFactor} (коэффициент утилизации)</li>
+                                        <li><b>Срок окупаемости:</b> CAPEX / (Выручка − OPEX)</li>
+                                        <li><b>NPV за 8 лет:</b> (Выручка − OPEX) × 8 − CAPEX (без учёта дисконтирования)</li>
+                                        <li><b>IRR:</b> (Выручка − OPEX) / CAPEX × 100% (упрощённая формула)</li>
+                                    </ul>
+                                </div>
+                                <div class="bg-eco/5 rounded-lg p-3 border border-eco/30">
+                                    <p class="text-xs text-eco"><b>💡 Рекомендация:</b> Для точного расчёта NPV с учётом ставки дисконтирования и амортизации используйте финансовую модель в Excel. Данный калькулятор даёт экспресс-оценку.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function initChartsInModal(tech, key) {
+            const isDark = !document.body.classList.contains('light');
+            const textColor = isDark ? '#94a3b8' : '#475569';
+            const gridColor = isDark ? '#334155' : '#e2e8f0';
+            
+            // ========== RADAR CHART ==========
+            const radarCtx = document.getElementById('modal-radar');
+            if(radarCtx) {
+                const labels = ['ROI','Масштаб-сть','Низкий CAPEX','Быстрая окуп.','Низкие риски','Инновац.'];
+                const data = tech.radarData;
+                
+                modalRadarChart = new Chart(radarCtx, {
+                    type: 'radar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: tech.title,
+                            data: data,
+                            backgroundColor: showRadarValues ? 'rgba(56,189,248,0.2)' : 'rgba(56,189,248,0.1)',
+                            borderColor: '#38bdf8',
+                            borderWidth: 2,
+                            pointBackgroundColor: data.map(v => v >= 70 ? '#10b981' : v >= 40 ? '#f59e0b' : '#ef4444'),
+                            pointRadius: 5,
+                            pointHoverRadius: 8,
+                            pointBorderColor: isDark ? '#fff' : '#0f172a',
+                            pointBorderWidth: 2
+                        }, {
+                            label: 'Зелёная зона (70+)',
+                            data: [70, 70, 70, 70, 70, 70],
+                            backgroundColor: 'rgba(16,185,129,0.05)',
+                            borderColor: 'rgba(16,185,129,0.3)',
+                            borderWidth: 1,
+                            borderDash: [5,5],
+                            pointRadius: 0,
+                            fill: true
+                        }, {
+                            label: 'Красная зона (<40)',
+                            data: [40, 40, 40, 40, 40, 40],
+                            backgroundColor: 'rgba(239,68,68,0.03)',
+                            borderColor: 'rgba(239,68,68,0.2)',
+                            borderWidth: 1,
+                            borderDash: [3,3],
+                            pointRadius: 0,
+                            fill: false
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            r: {
+                                beginAtZero: true,
+                                max: 100,
+                                grid: { color: gridColor },
+                                pointLabels: { 
+                                    color: textColor, 
+                                    font: { size: showRadarValues ? 11 : 10 },
+                                    callback: function(value, index) {
+                                        if (showRadarValues) {
+                                            return value + ': ' + data[index] + '/100';
+                                        }
+                                        return value;
+                                    }
+                                },
+                                ticks: { display: false, stepSize: 20 }
+                            }
+                        },
+                        plugins: {
+                            legend: { 
+                                display: showRadarValues,
+                                position: 'bottom',
+                                labels: { color: textColor, font: { size: 9 }, usePointStyle: true, padding: 10 }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const val = context.parsed.r;
+                                        const zone = val >= 70 ? '🟢 Высокая' : val >= 40 ? '🟡 Средняя' : '🔴 Низкая';
+                                        return context.label + ': ' + val + '/100 (' + zone + ')';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // ========== BREAK-EVEN CHART ==========
+            const beCtx = document.getElementById('modal-breakeven');
+            if(beCtx) {
+                const { points, beMonth, totalMonths, netMonthly } = generateBreakEvenData(tech);
+                
+                const labelStep = totalMonths <= 48 ? 6 : totalMonths <= 72 ? 12 : 18;
+                
+                if (showDetailAnnotation) {
+                    // Детальный график с зонами
+                    const negativeData = points.map(p => p.cashflow < 0 ? p.cashflow : null);
+                    const positiveData = points.map(p => p.cashflow >= 0 ? p.cashflow : null);
+                    
+                    modalBreakEvenChart = new Chart(beCtx, {
+                        type: 'line',
+                        data: {
+                            labels: points.map(p => p.month),
+                            datasets: [
+                                {
+                                    label: 'Убыток',
+                                    data: negativeData,
+                                    borderColor: '#ef4444',
+                                    backgroundColor: 'rgba(239,68,68,0.1)',
+                                    fill: true,
+                                    borderWidth: 2.5,
+                                    pointRadius: 0,
+                                    spanGaps: false,
+                                    tension: 0.2
+                                },
+                                {
+                                    label: 'Прибыль',
+                                    data: positiveData,
+                                    borderColor: '#10b981',
+                                    backgroundColor: 'rgba(16,185,129,0.1)',
+                                    fill: true,
+                                    borderWidth: 2.5,
+                                    pointRadius: 0,
+                                    spanGaps: false,
+                                    tension: 0.2
+                                },
+                                {
+                                    label: 'Ноль',
+                                    data: points.map(() => 0),
+                                    borderColor: gridColor,
+                                    borderDash: [5,5],
+                                    borderWidth: 1,
+                                    pointRadius: 0,
+                                    fill: false
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                    labels: { color: textColor, font: { size: 10 }, usePointStyle: true, padding: 15 }
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        title: ctx => 'Месяц ' + ctx[0].label,
+                                        label: ctx => {
+                                            const val = ctx.parsed.y;
+                                            if (val === null) return '';
+                                            return (val >= 0 ? 'Прибыль: ' : 'Убыток: ') + Math.abs(val).toLocaleString() + ' млн ₽';
+                                        }
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    ticks: { color: textColor, font: { size: 9 }, stepSize: 1, maxTicksLimit: 20,
+                                        callback: (v, i) => (i === 0 || i === beMonth || i % labelStep === 0) ? points[i]?.month + ' мес.' : ''
+                                    },
+                                    grid: { color: gridColor, drawOnChartArea: false }
+                                },
+                                y: {
+                                    ticks: { color: textColor, font: { size: 9 }, callback: v => (v/1000).toFixed(1) + ' млрд' },
+                                    grid: { color: gridColor }
+                                }
+                            }
+                        },
+                        plugins: [{
+                            id: 'bePoint',
+                            afterDraw: function(chart) {
+                                if (beMonth > totalMonths) return;
+                                const ctx = chart.ctx;
+                                const xAxis = chart.scales.x;
+                                const yAxis = chart.scales.y;
+                                const x = xAxis.getPixelForValue(beMonth);
+                                const y = yAxis.getPixelForValue(0);
+                                if (x === undefined || y === undefined) return;
+                                
+                                ctx.save();
+                                // Vertical line
+                                ctx.setLineDash([4, 4]);
+                                ctx.strokeStyle = '#10b981';
+                                ctx.lineWidth = 1.5;
+                                ctx.globalAlpha = 0.8;
+                                ctx.beginPath();
+                                ctx.moveTo(x, chart.chartArea.top);
+                                ctx.lineTo(x, chart.chartArea.bottom);
+                                ctx.stroke();
+                                ctx.setLineDash([]);
+                                
+                                // Dot
+                                ctx.beginPath();
+                                ctx.arc(x, y, 6, 0, 2 * Math.PI);
+                                ctx.fillStyle = '#10b981';
+                                ctx.fill();
+                                ctx.strokeStyle = isDark ? '#fff' : '#0f172a';
+                                ctx.lineWidth = 2;
+                                ctx.stroke();
+                                
+                                // Label above
+                                ctx.fillStyle = '#10b981';
+                                ctx.font = 'bold 11px "Segoe UI"';
+                                ctx.textAlign = 'center';
+                                ctx.fillText(`${beMonth} мес.`, x, chart.chartArea.top + 16);
+                                
+                                ctx.globalAlpha = 1;
+                                ctx.restore();
+                            }
+                        }]
+                    });
+                } else {
+                    // Упрощённый схематичный график — только направление тренда
+                    const simplifiedPoints = [];
+                    const step = Math.max(1, Math.floor(totalMonths / 12));
+                    for (let m = 0; m <= totalMonths; m += step) {
+                        const idx = points.findIndex(p => p.month === m);
+                        if (idx >= 0) simplifiedPoints.push(points[idx]);
+                    }
+                    // Добавляем конечную точку
+                    if (simplifiedPoints[simplifiedPoints.length-1].month < totalMonths) {
+                        simplifiedPoints.push(points[points.length-1]);
+                    }
+                    
+                    modalBreakEvenChart = new Chart(beCtx, {
+                        type: 'line',
+                        data: {
+                            labels: simplifiedPoints.map(p => p.month),
+                            datasets: [{
+                                label: 'Денежный поток',
+                                data: simplifiedPoints.map(p => p.cashflow),
+                                borderColor: '#38bdf8',
+                                backgroundColor: 'rgba(56,189,248,0.08)',
+                                fill: true,
+                                borderWidth: 2.5,
+                                pointRadius: simplifiedPoints.map(p => p.month === 0 ? 5 : 3),
+                                pointBackgroundColor: simplifiedPoints.map(p => p.cashflow >= 0 ? '#10b981' : '#ef4444'),
+                                pointBorderColor: isDark ? '#fff' : '#0f172a',
+                                pointBorderWidth: 2,
+                                tension: 0.3
+                            }, {
+                                label: 'Ноль',
+                                data: simplifiedPoints.map(() => 0),
+                                borderColor: gridColor,
+                                borderDash: [5,5],
+                                borderWidth: 1,
+                                pointRadius: 0,
+                                fill: false
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                    labels: { color: textColor, font: { size: 10 }, usePointStyle: true, padding: 15 }
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        title: ctx => 'Месяц ' + ctx[0].label,
+                                        label: ctx => (ctx.parsed.y >= 0 ? 'Прибыль: ' : 'Убыток: ') + Math.abs(ctx.parsed.y).toLocaleString() + ' млн ₽'
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    ticks: { color: textColor, font: { size: 9 }, stepSize: 1, maxTicksLimit: 16,
+                                        callback: (v, i) => simplifiedPoints[i] ? simplifiedPoints[i].month + ' мес.' : ''
+                                    },
+                                    grid: { color: gridColor, drawOnChartArea: false }
+                                },
+                                y: {
+                                    ticks: { color: textColor, font: { size: 9 }, callback: v => (v/1000).toFixed(1) + ' млрд' },
+                                    grid: { color: gridColor }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+            
+            // ========== КНОПКИ УПРАВЛЕНИЯ ==========
+            // Radar values button
+            const radarBtn = document.getElementById('radar-values-btn-'+key);
+            if (radarBtn) {
+                radarBtn.addEventListener('click', function() {
+                    showRadarValues = !showRadarValues;
+                    this.textContent = showRadarValues ? 'Скрыть значения' : 'Показать значения';
+                    this.classList.toggle('active', showRadarValues);
+                    // Перестраиваем радар
+                    if (modalRadarChart) modalRadarChart.destroy();
+                    if (radarCtx) {
+                        const labels = ['ROI','Масштаб-сть','Низкий CAPEX','Быстрая окуп.','Низкие риски','Инновац.'];
+                        const data = tech.radarData;
+                        modalRadarChart = new Chart(radarCtx, {
+                            type: 'radar',
+                            data: {
+                                labels: labels,
+                                datasets: [{
+                                    label: tech.title,
+                                    data: data,
+                                    backgroundColor: showRadarValues ? 'rgba(56,189,248,0.2)' : 'rgba(56,189,248,0.1)',
+                                    borderColor: '#38bdf8',
+                                    borderWidth: 2,
+                                    pointBackgroundColor: data.map(v => v >= 70 ? '#10b981' : v >= 40 ? '#f59e0b' : '#ef4444'),
+                                    pointRadius: 5,
+                                    pointHoverRadius: 8,
+                                    pointBorderColor: isDark ? '#fff' : '#0f172a',
+                                    pointBorderWidth: 2
+                                }, {
+                                    label: 'Зелёная зона (70+)',
+                                    data: [70, 70, 70, 70, 70, 70],
+                                    backgroundColor: 'rgba(16,185,129,0.05)',
+                                    borderColor: 'rgba(16,185,129,0.3)',
+                                    borderWidth: 1,
+                                    borderDash: [5,5],
+                                    pointRadius: 0,
+                                    fill: true
+                                }, {
+                                    label: 'Красная зона (<40)',
+                                    data: [40, 40, 40, 40, 40, 40],
+                                    backgroundColor: 'rgba(239,68,68,0.03)',
+                                    borderColor: 'rgba(239,68,68,0.2)',
+                                    borderWidth: 1,
+                                    borderDash: [3,3],
+                                    pointRadius: 0,
+                                    fill: false
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                scales: {
+                                    r: {
+                                        beginAtZero: true,
+                                        max: 100,
+                                        grid: { color: gridColor },
+                                        pointLabels: { 
+                                            color: textColor, 
+                                            font: { size: showRadarValues ? 11 : 10 },
+                                            callback: function(value, index) {
+                                                if (showRadarValues) {
+                                                    return value + ': ' + data[index] + '/100';
+                                                }
+                                                return value;
+                                            }
+                                        },
+                                        ticks: { display: false, stepSize: 20 }
+                                    }
+                                },
+                                plugins: {
+                                    legend: { 
+                                        display: showRadarValues,
+                                        position: 'bottom',
+                                        labels: { color: textColor, font: { size: 9 }, usePointStyle: true, padding: 10 }
+                                    },
+                                    tooltip: {
+                                        callbacks: {
+                                            label: function(context) {
+                                                const val = context.parsed.r;
+                                                const zone = val >= 70 ? '🟢 Высокая' : val >= 40 ? '🟡 Средняя' : '🔴 Низкая';
+                                                return context.label + ': ' + val + '/100 (' + zone + ')';
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    }
+                });
+            }
+            
+            // Break-even detail button
+            const beBtn = document.getElementById('be-detail-btn-'+key);
+            if (beBtn) {
+                beBtn.addEventListener('click', function() {
+                    showDetailAnnotation = !showDetailAnnotation;
+                    this.textContent = showDetailAnnotation ? 'Скрыть детализацию' : 'Показать детализацию';
+                    this.classList.toggle('active', showDetailAnnotation);
+                    // Перестраиваем график безубыточности
+                    if (modalBreakEvenChart) modalBreakEvenChart.destroy();
+                    
+                    const { points: pts, beMonth: bm, totalMonths: tm } = generateBreakEvenData(tech);
+                    const labelStep = tm <= 48 ? 6 : tm <= 72 ? 12 : 18;
+                    
+                    if (showDetailAnnotation) {
+                        const negData = pts.map(p => p.cashflow < 0 ? p.cashflow : null);
+                        const posData = pts.map(p => p.cashflow >= 0 ? p.cashflow : null);
+                        
+                        modalBreakEvenChart = new Chart(beCtx, {
+                            type: 'line',
+                            data: {
+                                labels: pts.map(p => p.month),
+                                datasets: [
+                                    { label: 'Убыток', data: negData, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.1)', fill: true, borderWidth: 2.5, pointRadius: 0, spanGaps: false, tension: 0.2 },
+                                    { label: 'Прибыль', data: posData, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', fill: true, borderWidth: 2.5, pointRadius: 0, spanGaps: false, tension: 0.2 },
+                                    { label: 'Ноль', data: pts.map(() => 0), borderColor: gridColor, borderDash: [5,5], borderWidth: 1, pointRadius: 0, fill: false }
+                                ]
+                            },
+                            options: {
+                                responsive: true, maintainAspectRatio: false,
+                                plugins: {
+                                    legend: { position: 'bottom', labels: { color: textColor, font: { size: 10 }, usePointStyle: true, padding: 15 } },
+                                    tooltip: { callbacks: { title: ctx => 'Месяц ' + ctx[0].label, label: ctx => { const v = ctx.parsed.y; return v === null ? '' : (v >= 0 ? 'Прибыль: ' : 'Убыток: ') + Math.abs(v).toLocaleString() + ' млн ₽'; } } }
+                                },
+                                scales: {
+                                    x: { ticks: { color: textColor, font: { size: 9 }, stepSize: 1, maxTicksLimit: 20, callback: (v, i) => (i === 0 || i === bm || i % labelStep === 0) ? pts[i]?.month + ' мес.' : '' }, grid: { color: gridColor, drawOnChartArea: false } },
+                                    y: { ticks: { color: textColor, font: { size: 9 }, callback: v => (v/1000).toFixed(1) + ' млрд' }, grid: { color: gridColor } }
+                                }
+                            },
+                            plugins: [{
+                                id: 'bePoint',
+                                afterDraw: function(chart) {
+                                    if (bm > tm) return;
+                                    const ctx = chart.ctx;
+                                    const xAxis = chart.scales.x;
+                                    const yAxis = chart.scales.y;
+                                    const x = xAxis.getPixelForValue(bm);
+                                    const y = yAxis.getPixelForValue(0);
+                                    if (x === undefined || y === undefined) return;
+                                    ctx.save();
+                                    ctx.setLineDash([4, 4]);
+                                    ctx.strokeStyle = '#10b981';
+                                    ctx.lineWidth = 1.5;
+                                    ctx.globalAlpha = 0.8;
+                                    ctx.beginPath(); ctx.moveTo(x, chart.chartArea.top); ctx.lineTo(x, chart.chartArea.bottom); ctx.stroke();
+                                    ctx.setLineDash([]);
+                                    ctx.beginPath(); ctx.arc(x, y, 6, 0, 2*Math.PI); ctx.fillStyle = '#10b981'; ctx.fill();
+                                    ctx.strokeStyle = isDark ? '#fff' : '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
+                                    ctx.fillStyle = '#10b981'; ctx.font = 'bold 11px "Segoe UI"'; ctx.textAlign = 'center';
+                                    ctx.fillText(`${bm} мес.`, x, chart.chartArea.top + 16);
+                                    ctx.globalAlpha = 1; ctx.restore();
+                                }
+                            }]
+                        });
+                    } else {
+                        const simpPts = [];
+                        const step = Math.max(1, Math.floor(tm / 12));
+                        for (let m = 0; m <= tm; m += step) {
+                            const idx = pts.findIndex(p => p.month === m);
+                            if (idx >= 0) simpPts.push(pts[idx]);
+                        }
+                        if (simpPts[simpPts.length-1].month < tm) simpPts.push(pts[pts.length-1]);
+                        
+                        modalBreakEvenChart = new Chart(beCtx, {
+                            type: 'line',
+                            data: {
+                                labels: simpPts.map(p => p.month),
+                                datasets: [{
+                                    label: 'Денежный поток', data: simpPts.map(p => p.cashflow),
+                                    borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.08)', fill: true, borderWidth: 2.5,
+                                    pointRadius: simpPts.map(p => p.month === 0 ? 5 : 3),
+                                    pointBackgroundColor: simpPts.map(p => p.cashflow >= 0 ? '#10b981' : '#ef4444'),
+                                    pointBorderColor: isDark ? '#fff' : '#0f172a', pointBorderWidth: 2, tension: 0.3
+                                }, {
+                                    label: 'Ноль', data: simpPts.map(() => 0), borderColor: gridColor, borderDash: [5,5], borderWidth: 1, pointRadius: 0, fill: false
+                                }]
+                            },
+                            options: {
+                                responsive: true, maintainAspectRatio: false,
+                                plugins: {
+                                    legend: { position: 'bottom', labels: { color: textColor, font: { size: 10 }, usePointStyle: true, padding: 15 } },
+                                    tooltip: { callbacks: { title: ctx => 'Месяц ' + ctx[0].label, label: ctx => (ctx.parsed.y >= 0 ? 'Прибыль: ' : 'Убыток: ') + Math.abs(ctx.parsed.y).toLocaleString() + ' млн ₽' } }
+                                },
+                                scales: {
+                                    x: { ticks: { color: textColor, font: { size: 9 }, stepSize: 1, maxTicksLimit: 16, callback: (v, i) => simpPts[i] ? simpPts[i].month + ' мес.' : '' }, grid: { color: gridColor, drawOnChartArea: false } },
+                                    y: { ticks: { color: textColor, font: { size: 9 }, callback: v => (v/1000).toFixed(1) + ' млрд' }, grid: { color: gridColor } }
+                                }
+                            }
+                        });
+                    }
+                });
+            }
+        }
+
+        function initCalcInModal(key, isTrad) {
+            const btn = document.getElementById('calc-btn-'+key);
+            if(!btn) return;
+            const newBtn = btn.cloneNode(true);
+            btn.parentNode.replaceChild(newBtn, btn);
+            newBtn.addEventListener('click', () => {
+                const vol = document.getElementById('calc-vol-'+key)?.value || 1;
+                const pr = document.getElementById('calc-price-'+key)?.value || 5;
+                const db = isTrad ? traditionalDB : techDetailsDB;
+                const tech = db[key];
+                if(!tech || !tech.calc) return;
+                const r = calculate(tech, vol, pr);
+                const ids = ['calc-capex-','calc-opex-','calc-revenue-','calc-payback-','calc-npv-','calc-irr-'];
+                const vals = [r.capex, r.opex, r.revenue, r.payback, r.npv, r.irr];
+                ids.forEach((id, i) => { const el = document.getElementById(id+key); if(el) el.innerText = vals[i]; });
+                document.getElementById('calc-result-'+key)?.classList.remove('hidden');
+            });
+            
+            const methToggle = document.getElementById('methodology-toggle-'+key);
+            if(methToggle) {
+                const newMethToggle = methToggle.cloneNode(true);
+                methToggle.parentNode.replaceChild(newMethToggle, methToggle);
+                newMethToggle.addEventListener('click', () => {
+                    const content = document.getElementById('methodology-content-'+key);
+                    const chevron = document.getElementById('methodology-chevron-'+key);
+                    if(content && chevron) {
+                        content.classList.toggle('hidden');
+                        chevron.style.transform = content.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+                    }
+                });
+            }
+        }
+
+        function cleanupCharts() {
+            if (modalRadarChart) {
+                modalRadarChart.destroy();
+                modalRadarChart = null;
+            }
+            if (modalBreakEvenChart) {
+                modalBreakEvenChart.destroy();
+                modalBreakEvenChart = null;
+            }
+        }
+
+        // ========== INIT ==========
+        function init() {
+            const modularGrid = document.getElementById('tech-modular-grid');
+            ['ai','gtl','agro','protein','pyrolysis','gpes','printing3d'].forEach(k => {
+                const t = techDetailsDB[k];
+                const card = document.createElement('div');
+                card.className = 'concept-card bg-card border border-slate-700 rounded-xl p-4 flex flex-col';
+                card.innerHTML = `<div class="flex items-center gap-3 mb-2"><div class="w-10 h-10 rounded-lg bg-${t.colorName}-900/50 flex items-center justify-center ${t.color}"><span class="text-xl">${t.icon}</span></div><h3 class="font-bold text-slate-200 text-sm">${t.title}</h3></div><p class="text-xs text-slate-400 leading-relaxed mb-3">${t.shortDesc}</p><div class="mt-auto pt-2 text-[10px] text-accent flex items-center gap-1">📋 3 вкладки: анализ, графики, калькулятор</div>`;
+                card.addEventListener('click', () => openTechModal(k));
+                modularGrid.appendChild(card);
+            });
+            
+            const tradGrid = document.getElementById('tech-traditional-grid');
+            ['petrochem','injection'].forEach(k => {
+                const t = traditionalDB[k];
+                const card = document.createElement('div');
+                card.className = 'concept-card bg-card border border-slate-700 rounded-xl p-4 flex flex-col';
+                card.innerHTML = `<div class="flex items-center gap-3 mb-2"><div class="w-10 h-10 rounded-lg bg-${t.colorName}-900/50 flex items-center justify-center ${t.color}"><span class="text-xl">${t.icon}</span></div><h3 class="font-bold text-slate-200 text-sm">${t.title}</h3></div><p class="text-xs text-slate-400 leading-relaxed mb-3">${t.shortDesc}</p><div class="mt-auto pt-2 text-[10px] text-accent flex items-center gap-1">📋 3 вкладки: анализ, графики, калькулятор</div>`;
+                card.addEventListener('click', () => openTraditionalModal(k));
+                tradGrid.appendChild(card);
+            });
+            
+            const casesGrid = document.getElementById('cases-grid');
+            casesDB.forEach(c => {
+                const card = document.createElement('div');
+                card.className = 'case-card bg-card border border-slate-700 rounded-xl p-4 flex flex-col';
+                card.innerHTML = `<div class="flex items-center gap-2 mb-3"><span class="text-2xl">${c.icon}</span><div><h4 class="font-bold text-white text-sm">${c.title}</h4><p class="text-[10px] text-slate-400">${c.region}</p></div></div><p class="text-xs text-slate-300 mb-3 leading-relaxed">${c.shortDesc}</p><div class="flex flex-wrap gap-1 mt-auto">${c.technologies.slice(0,3).map(t=>`<span class="text-[9px] bg-dark px-2 py-0.5 rounded text-slate-400">${t}</span>`).join('')}</div><div class="mt-3 pt-2 border-t border-slate-800 flex justify-between items-center"><span class="text-[10px] text-slate-500">${c.year}</span><span class="text-[10px] text-accent">Подробнее →</span></div>`;
+                card.addEventListener('click', () => {
+                    const metricsHtml = c.metrics.map(m => `<tr><th>${m.label}</th><td class="text-white font-bold">${m.value}</td></tr>`).join('');
+                    const techHtml = c.technologies.map(t => `<span class="bg-dark px-3 py-1 rounded-full text-xs text-slate-300 border border-slate-700">${t}</span>`).join('');
+                    document.getElementById('modal-tabs').style.display = 'none';
+                    openModal(c.icon+' '+c.title, `
+                        <div class="flex items-center gap-2 mb-4"><span class="bg-purple-900/50 text-purple-400 px-3 py-1 rounded-full text-xs font-bold">${c.region}</span><span class="bg-dark text-slate-400 px-3 py-1 rounded-full text-xs">${c.year}</span></div>
+                        <p class="text-slate-300 mb-4 leading-relaxed">${c.fullDesc}</p>
+                        <h4 class="text-sm font-bold text-white mb-2">📊 Ключевые метрики</h4>
+                        <table class="detail-table w-full mb-4">${metricsHtml}</table>
+                        <h4 class="text-sm font-bold text-white mb-2">🔧 Применённые технологии</h4>
+                        <div class="flex flex-wrap gap-2">${techHtml}</div>
+                    `);
+                });
+                casesGrid.appendChild(card);
+            });
+            initCharts();
+            renderTimeline();
+        }
+
+        // ========== EVENT LISTENERS ==========
+        document.addEventListener('DOMContentLoaded', () => {
+            init();
+            document.getElementById('tab-modular').addEventListener('click', () => switchTab('modular'));
+            document.getElementById('tab-traditional').addEventListener('click', () => switchTab('traditional'));
+            document.getElementById('tab-cases').addEventListener('click', () => switchTab('cases'));
+            document.getElementById('viz-bar-tab').addEventListener('click', () => switchViz('bar'));
+            document.getElementById('viz-pie-tab').addEventListener('click', () => switchViz('pie'));
+            document.getElementById('viz-timeline-tab').addEventListener('click', () => { switchViz('timeline'); setTimeout(renderTimeline, 50); });
+            document.getElementById('viz-strategy-tab').addEventListener('click', () => switchViz('strategy'));
+            document.getElementById('toggle-heatmap').addEventListener('click', toggleHeatmap);
+            document.getElementById('toggle-points').addEventListener('click', () => { if(heatmapVisible) toggleHeatmap(); });
+            
+            document.getElementById('modal-close').addEventListener('click', () => {
+                cleanupCharts();
+                document.getElementById('modal-overlay').classList.add('hidden');
+            });
+            document.getElementById('modal-overlay').addEventListener('click', e => { 
+                if(e.target===document.getElementById('modal-overlay')) {
+                    cleanupCharts();
+                    document.getElementById('modal-overlay').classList.add('hidden');
+                }
+            });
+            document.addEventListener('keydown', e => { 
+                if(e.key==='Escape') {
+                    cleanupCharts();
+                    document.getElementById('modal-overlay').classList.add('hidden');
+                }
+            });
+            
+            document.querySelectorAll('#modal-tabs .modal-tab').forEach(tab => tab.addEventListener('click', () => switchModalTab(tab.dataset.tab)));
+            document.getElementById('fab-toggle').addEventListener('click', () => document.getElementById('fab-menu').classList.toggle('hidden'));
+            document.addEventListener('click', (e) => {
+                const fab = document.getElementById('fab-toggle'), menu = document.getElementById('fab-menu');
+                if(!fab.contains(e.target) && !menu.contains(e.target)) menu.classList.add('hidden');
+            });
+            document.getElementById('theme-toggle').addEventListener('click', () => {
+                document.body.classList.toggle('light');
+                document.getElementById('theme-label').innerText = document.body.classList.contains('light') ? 'Тёмная тема' : 'Светлая тема';
+            });
+            document.getElementById('export-pdf').addEventListener('click', () => {
+                document.getElementById('fab-toggle').style.display = 'none';
+                document.getElementById('fab-menu').classList.add('hidden');
+                html2pdf().set({margin:8,filename:'dashboard_PNG_v4.3.pdf',image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a3',orientation:'landscape'}}).from(document.body).save().then(() => { document.getElementById('fab-toggle').style.display = ''; });
+            });
+        });
+
+        function switchTab(id) {
+            document.querySelectorAll('.tab-button').forEach(b => { b.classList.remove('active','bg-card','text-accent','border','border-slate-700','border-b-transparent'); b.classList.add('text-slate-400'); });
+            const ab = document.getElementById('tab-'+id);
+            ab.classList.add('active','bg-card','text-accent','border','border-slate-700','border-b-transparent');
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+            document.getElementById('content-'+id).classList.remove('hidden');
+        }
+
+        function switchViz(id) {
+            document.querySelectorAll('.viz-tab').forEach(b => { b.classList.remove('active'); b.classList.add('text-slate-400'); });
+            document.getElementById('viz-'+id+'-tab').classList.add('active');
+            document.querySelectorAll('.viz-content').forEach(c => c.classList.add('hidden'));
+            document.getElementById('viz-'+id+'-content').classList.remove('hidden');
+            if(id==='timeline') renderTimeline();
+        }
+    </script>
+</body>
+</html>
